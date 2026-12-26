@@ -1,4 +1,4 @@
-// QuickStart only. Run on a dedicated device after installing the selected signed product.
+// NativeHost only. Run on a dedicated device after installing the selected signed product.
 'use strict';
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -59,7 +59,7 @@ if (process.argv.includes('--frames')) {
   pause(2000);
   foreground();
   checkProduct();
-  const dir = path.join(root,'examples/QuickStart/entry/build',product,'outputs',product);
+  const dir = path.join(root,'tests/NativeHost/entry/build',product,'outputs',product);
   const bytes = kind => fs.statSync(path.join(dir,'entry-'+product+'-'+kind+'.hap')).size;
   const result = { product, signed: bytes('signed'), unsigned: bytes('unsigned'),
     codeKiB: Number(shell('du -sk /data/app/el1/bundle/public/' + bundle).match(/^\d+/)[0]),

@@ -2,7 +2,7 @@
 param([switch]$PreviewInput)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$project = Join-Path $root 'examples/QuickStart'
+$project = Join-Path $root 'tests/NativeHost'
 $lab = Join-Path $root '.ohswiftui-local/SettingsLab'
 if ($PreviewInput) { $lab = Join-Path $root '.ohswiftui-local/SettingsPreviewInput' }
 $main = 'entry/src/main'

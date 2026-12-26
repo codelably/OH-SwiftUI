@@ -254,8 +254,8 @@ function adapt() {
       'ORBColorMode raw) {\n    const int32_t mode = raw.rawValue;');
 }
 uiFlags.push('-D', 'OPENSWIFTUI_XCFRAMEWORK_BUILD');
-function quickStartSources() {
-  const entry = path.join(root, 'examples/QuickStart/entry/src');
+function nativeHostSources() {
+  const entry = path.join(root, 'tests/NativeHost/entry/src');
   return [
     path.join(entry, 'main/swift/Answer.swift'), path.join(root, 'runtime/starter/Bridge.swift'),
     ...files(path.join(root, 'runtime/openswiftui'), /\.swift$/),
@@ -276,7 +276,7 @@ function app() {
           .replace(
               'environment.configureForPlatform(traitCollection: nil)',
               '// OHOS uses the default environment.'));
-  swift('OpenSwiftUI', 'OpenSwiftUI', uiFlags, '5', ['OHGlue.swift', ...quickStartSources()]);
+  swift('OpenSwiftUI', 'OpenSwiftUI', uiFlags, '5', ['OHGlue.swift', ...nativeHostSources()]);
 }
 const libs = [
   '-L.', '-lFoundation', '-lFoundationEssentials', '-lFoundationInternationalization', '-lswiftDispatch',
@@ -349,7 +349,7 @@ function stage() {
     throw Error('Run node toolchain/openswiftui/build.cjs --page from the project root first');
   const inputs = [
     __filename, 'OpenSwiftUICore.o', path.join(__dirname, 'Digest.cpp'),
-    ...quickStartSources()
+    ...nativeHostSources()
   ];
   if (!fs.existsSync('libanswer.so') ||
       inputs.some(p => fs.statSync(p).mtimeMs > fs.statSync('libanswer.so').mtimeMs)) {

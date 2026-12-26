@@ -1,0 +1,13 @@
+/build-profile.json5
+.idea/
+.hvigor/
+.cxx/
+.preview/
+.ohswiftui-local/
+oh_modules/
+build/
+local.properties
+*.p12
+*.p7b
+*.cer
+*.jks

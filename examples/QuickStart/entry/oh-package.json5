@@ -2,6 +2,6 @@
   "name": "entry",
   "version": "1.0.0",
   "dependencies": {
-    "libquickstart.so": "file:./src/main/cpp/types/libquickstart"
+    "@codelably/oh-swift-ui": "file:./oh-swift-ui/oh-swift-ui.har"
   }
 }

@@ -39,7 +39,7 @@ function preview() {
   assert.match(shell('ime -g'), /com\.codelably\.ohswiftui\.previewinput\b/);
   let n = layout();
   assert.ok(!n['settings-name'].text && !n['settings-city'].text);
-  const strings = require('../../examples/QuickStart/entry/src/main/resources/base/element/settings.json').string;
+  const strings = require('../NativeHost/entry/src/main/resources/base/element/settings.json').string;
   const editing = strings.find(s => s.name === 'settings_editing').value;
   assert.equal(n.settingsTitle.text, strings.find(s => s.name === 'settings_title').value);
   for (const field of ['name', 'city']) {

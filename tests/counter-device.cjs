@@ -1,7 +1,7 @@
-// Run on a dedicated device, QuickStart home screen visible. Do not touch during the test.
+// Run on a dedicated device, NativeHost home screen visible. Do not touch during the test.
 const assert = require('node:assert/strict');
 const { bundle, pid, status, shell, pause, capture: screenshot, layout, input, point, click, cleanup } =
-  require('./quickstart-device.cjs');
+  require('./native-host-device.cjs');
 const usesOpenSwiftUI = process.argv.includes('--openswiftui');
 const evidence = process.argv.includes('--capture');
 const capture = name => screenshot((usesOpenSwiftUI ? 'openswiftui-' : 'default-') + name);
@@ -125,7 +125,7 @@ function run() {
     if (i % 5 === 0) console.log('Unmounted', i);
   }
   assert.ok(layout().openCounter);
-  console.log('QuickStart counter passed');
+  console.log('NativeHost counter passed');
 }
 
 try { run(); } finally { cleanup(); }

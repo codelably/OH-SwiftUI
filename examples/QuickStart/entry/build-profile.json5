@@ -1,48 +1,16 @@
 {
   "apiType": "stageMode",
+  "buildOption": {
+    "externalNativeOptions": {
+      "path": "./src/main/cpp/oh-swift-ui/CMakeLists.txt",
+      "abiFilters": [
+        "arm64-v8a"
+      ]
+    }
+  },
   "targets": [
     {
-      "name": "default",
-      "config": {
-        "buildOption": {
-          "externalNativeOptions": {
-            "path": "./src/main/cpp/CMakeLists.txt",
-            "arguments": "-DOHSWIFT_MODE=source",
-            "abiFilters": [
-              "arm64-v8a"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "name": "openswiftui",
-      "config": {
-        "buildOption": {
-          "externalNativeOptions": {
-            "path": "./src/main/cpp/CMakeLists.txt",
-            "arguments": "-DOHSWIFT_MODE=openswiftui",
-            "abiFilters": ["arm64-v8a"]
-          }
-        }
-      }
-    },
-    {
-      "name": "baseline"
-    },
-    {
-      "name": "prebuilt",
-      "config": {
-        "buildOption": {
-          "externalNativeOptions": {
-            "path": "./src/main/cpp/CMakeLists.txt",
-            "arguments": "-DOHSWIFT_MODE=prebuilt",
-            "abiFilters": [
-              "arm64-v8a"
-            ]
-          }
-        }
-      }
+      "name": "default"
     }
   ]
 }

@@ -1,4 +1,4 @@
-// Compiled with the two upstream OpenSwiftUICore files, never with QuickStart.
+// Compiled with the two upstream OpenSwiftUICore files, never with NativeHost.
 @_cdecl("check_swift_state")
 public func checkSwiftState(_ id: UInt32, _ next: UInt32) -> Int32 {
     let initial = VersionSeed(nodeId: id, viewSeed: 0)

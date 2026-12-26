@@ -1,8 +1,8 @@
 // Fresh openswiftui launch on one dedicated test device. Use an English keyboard.
 // This test replaces the test device's clipboard with test data.
 const assert = require('node:assert/strict');
-const { pid, shell, pause, layout, input, point, click, cleanup } = require('./quickstart-device.cjs');
-const base = '../examples/QuickStart/entry/src/main/resources/';
+const { pid, shell, pause, layout, input, point, click, cleanup } = require('./native-host-device.cjs');
+const base = './NativeHost/entry/src/main/resources/';
 function messages(locale) {
   const entries = require(base + locale + '/element/settings.json').string;
   const result = Object.fromEntries(entries.map(({name, value}) => [name, value]));
@@ -19,7 +19,7 @@ function currentWindow() {
   assert.ok(id && windows.split('\n').some(line => {
     const fields = line.trim().split(/\s+/);
     return fields[0].startsWith('quickstart') && fields[2] === pid && fields[3] === id;
-  }), 'QuickStart must own the focused window');
+  }), 'NativeHost must own the focused window');
   return id;
 }
 

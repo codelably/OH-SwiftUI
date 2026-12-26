@@ -85,7 +85,7 @@ public func createCounter(_ reference: Int32) -> UnsafeMutableRawPointer {
 #if OH_SWIFT_PAGE
         let root = AnyView(Index())
 #else
-        let root = quickStartRoot(reference)
+        let root = nativeHostRoot(reference)
 #endif
         return Unmanaged.passRetained(Page(root: root)).toOpaque()
     }

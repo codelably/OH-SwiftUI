@@ -14,7 +14,12 @@
 Thumbs.db
 # Local DevEco profile contains machine-specific paths and encrypted credentials.
 /examples/QuickStart/build-profile.json5
-/examples/QuickStart/entry/src/main/prebuilt/
+/tests/NativeHost/build-profile.json5
+/tests/NativeHost/entry/src/main/prebuilt/
+# QuickStart's managed files are regenerated from the CLI and matching HAR.
+/examples/QuickStart/entry/oh-swift-ui/
+/examples/QuickStart/entry/src/main/cpp/oh-swift-ui/
+/examples/QuickStart/entry/oh-package-lock.json5
 .idea/
 .hvigor/
 .cxx/

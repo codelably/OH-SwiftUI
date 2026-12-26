@@ -7,9 +7,11 @@ const { createHash } = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const product = process.argv[2] || 'default';
 assert(['baseline', 'default', 'prebuilt', 'openswiftui'].includes(product));
-const generated = process.argv[3];
+const nativeHost = product !== 'default' || process.argv[3] === '--native-host';
+if (nativeHost) assert(!process.argv[3] || process.argv[3] === '--native-host');
+const generated = nativeHost ? null : process.argv[3] || path.join(root, 'examples/QuickStart/entry');
 if (generated) assert.equal(product, 'default');
-const dir = path.resolve(generated || path.join(root, 'examples/QuickStart/entry'), 'build', product);
+const dir = path.resolve(generated || path.join(root, 'tests/NativeHost/entry'), 'build', product);
 const hap = path.join(dir, 'outputs', product, 'entry-' + product + '-unsigned.hap');
 const run = (program, args) => execFileSync(program, args, { encoding: 'utf8', windowsHide: true, maxBuffer: 32 * 1024 * 1024 });
 const entries = run('tar', ['-tf', hap]).trim().split(/\r?\n/);
@@ -24,6 +26,7 @@ const expected = {
 const legacy = generated && !fs.existsSync(path.resolve(generated, 'oh-swift-ui/module.json'));
 const metadata = generated && require(path.resolve(generated, legacy ? 'ohswiftui/module.json' : 'oh-swift-ui/module.json'));
 const page = metadata?.template === 'openswiftui';
+if (!nativeHost && !process.argv[3]) assert(page && metadata.har, 'QuickStart must use the HAR template');
 const usesOpenSwiftUI = product === 'openswiftui' || page;
 if (generated) {
   expected[legacy ? 'libohswiftui.so' : 'liboh_swift_ui.so'] = expected['libquickstart.so']
@@ -43,7 +46,9 @@ assert(entries.includes('ets/modules.abc'));
 const actual = entries.filter(name => name.endsWith('.so'));
 assert.deepEqual(actual.sort(), product === 'baseline' ? [] : Object.keys(expected).map(name => prefix + name).sort());
 if (actual.length) {
-  const home = process.env.OHSWIFT_HOME || path.join(root, '.ohswiftui-local');
+  const location = generated && path.resolve(generated, legacy ? 'ohswiftui/local.json' : 'oh-swift-ui/local.json');
+  const home = process.env.OHSWIFT_HOME || (location && fs.existsSync(location) && require(location).home) ||
+    path.join(root, '.ohswiftui-local');
   const native = process.env.OHSWIFT_NATIVE || require(path.resolve(home, 'paths.json')).native;
   const elf = path.join(native, 'llvm/bin', process.platform === 'win32' ? 'llvm-readelf.exe' : 'llvm-readelf');
   const files = path.join(dir, 'verified');

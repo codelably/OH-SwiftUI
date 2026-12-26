@@ -7,24 +7,6 @@
         "targetSdkVersion": "6.1.0(23)",
         "compatibleSdkVersion": "6.1.0(23)",
         "runtimeOS": "HarmonyOS"
-      },
-      {
-        "name": "openswiftui",
-        "targetSdkVersion": "6.1.0(23)",
-        "compatibleSdkVersion": "6.1.0(23)",
-        "runtimeOS": "HarmonyOS"
-      },
-      {
-        "name": "baseline",
-        "targetSdkVersion": "6.1.0(23)",
-        "compatibleSdkVersion": "6.1.0(23)",
-        "runtimeOS": "HarmonyOS"
-      },
-      {
-        "name": "prebuilt",
-        "targetSdkVersion": "6.1.0(23)",
-        "compatibleSdkVersion": "6.1.0(23)",
-        "runtimeOS": "HarmonyOS"
       }
     ],
     "buildModeSet": [
@@ -45,22 +27,6 @@
           "name": "default",
           "applyToProducts": [
             "default"
-          ]
-        },
-        {
-          "name": "openswiftui",
-          "applyToProducts": ["openswiftui"]
-        },
-        {
-          "name": "baseline",
-          "applyToProducts": [
-            "baseline"
-          ]
-        },
-        {
-          "name": "prebuilt",
-          "applyToProducts": [
-            "prebuilt"
           ]
         }
       ]

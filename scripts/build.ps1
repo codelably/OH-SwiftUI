@@ -3,12 +3,21 @@ param(
     [ValidateSet('default','baseline','prebuilt','openswiftui')][string]$Product = 'default',
     [ValidateSet('debug','release')][string]$Mode = 'release',
     [switch]$Run,
+    [switch]$NativeHost,
     [switch]$Unsigned
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'examples/QuickStart'
+$sample = if ($NativeHost) { "tests/NativeHost" } else { "examples/QuickStart" }
+$project = Join-Path $root $sample
 if ($Run -and $Unsigned) { throw 'Cannot install an unsigned HAP.' }
+if (!$NativeHost) {
+    if ($Product -ne 'default') { throw 'Choose -NativeHost to build a test product.' }
+    $version = (Get-Content "$root/package.json" -Raw | ConvertFrom-Json).version
+    if (!(Test-Path -LiteralPath "$root/dist/oh-swift-ui-$version.har")) { & "$PSScriptRoot/build-kit.ps1" }
+    node "$PSScriptRoot/prepare-quickstart.cjs"
+    if ($LASTEXITCODE) { throw 'Cannot prepare QuickStart.' }
+}
 if (!(Test-Path -LiteralPath "$project/build-profile.json5")) {
     Copy-Item -LiteralPath "$project/build-profile.template.json5" -Destination "$project/build-profile.json5"
 }
@@ -16,7 +25,7 @@ if ($Run) {
     $devices = @(hdc list targets | Where-Object { $_.Trim() -and $_ -notmatch 'Empty|Fail|Error' })
     if ($devices.Count -ne 1) { throw 'Connect exactly one OpenHarmony test device.' }
     $bundle = (Get-Content -LiteralPath "$project/AppScope/app.json5" -Raw | ConvertFrom-Json).app.bundleName
-    if ($bundle -cne 'com.codelably.ohswiftui.quickstart') { throw 'Unexpected QuickStart application ID.' }
+    if ($bundle -cne 'com.codelably.ohswiftui.quickstart') { throw 'Unexpected application ID.' }
 }
 
 Push-Location -LiteralPath $project
@@ -33,17 +42,17 @@ try {
         (Get-Item -LiteralPath "$base-signed.hap").LastWriteTimeUtc -ge (Get-Item -LiteralPath $hap).LastWriteTimeUtc) {
         $hap = "$base-signed.hap"
     } elseif ($Run) {
-        throw 'No signed HAP. Configure signingConfigs in QuickStart/build-profile.json5.'
+        throw "No signed HAP. Configure signingConfigs in $sample/build-profile.json5."
     }
     if (!(Test-Path -LiteralPath $hap)) { throw "Missing build output: $hap" }
-    Write-Host "QuickStart ($Product, $Mode): $hap"
+    Write-Host "$sample ($Product, $Mode): $hap"
     if ($Run) {
         $install = hdc install -r $hap
         $install | Write-Host
         if ($LASTEXITCODE -or !($install -match 'install bundle successfully')) { throw 'HAP installation failed.' }
         $launch = hdc shell aa start -a EntryAbility -b $bundle -W
         $launch | Write-Host
-        if ($LASTEXITCODE -or !($launch -match 'start ability successfully')) { throw 'QuickStart launch failed.' }
+        if ($LASTEXITCODE -or !($launch -match 'start ability successfully')) { throw "$sample launch failed." }
     }
 } finally {
     Pop-Location

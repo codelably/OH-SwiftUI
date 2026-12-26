@@ -2,13 +2,13 @@
 
 用 Swift 写鸿蒙界面。把 `SwiftNode()` 放进现有 ArkUI 布局，编辑 `Index.swift`，然后在 DevEco Studio 点击「运行」。页面路由、签名和系统能力继续由鸿蒙工程管理。
 
-**开发者预览 · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。当前提供本地离线包，尚未发布到 npm 或 OHPM。
+**开发者预览 · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
 
 OH-SwiftUI 是 HCompass Kits 收录的独立项目。这个仓库统一维护 `@codelably/oh-swift-ui` HAR、`@codelably/oh-swift-ui-cli`、Swift 运行时和工具链，版本独立于 HCompass Framework。
 
 ## 1. 首次安装
 
-准备 Node.js 24、DevEco Studio 和鸿蒙命令行工具。请确认 PowerShell 中可以运行 `ohpm`、`hvigorw`、`java` 和 `tar`。在离线安装包所在目录运行以下命令。使用本仓库的本机构建时，安装包在 `dist` 下。源码仓库不包含预编译包，维护者可参考[构建说明](scripts/README.md)。
+准备 Node.js 24、DevEco Studio 和鸿蒙命令行工具。请确认 PowerShell 中可以运行 `ohpm`、`hvigorw`、`java` 和 `tar`。在离线安装包所在目录运行以下命令。使用本仓库的本机构建时，安装包在 `dist` 下。维护者可参考[构建说明](scripts/README.md)。
 
 ```powershell
 npm.cmd install -g --offline --ignore-scripts .\codelably-oh-swift-ui-cli-0.1.0-dev.5.tgz
@@ -79,6 +79,18 @@ struct Index: View {
 
 连接 ARM64 真机，点击「运行」。看到 **Hello World** 后点击文字，它会变成 **Welcome**。把初始文字改为自己的内容，再点击「运行」即可验证修改。Hvigor 会自动编译并打包 Swift。
 
+## 运行仓库里的 QuickStart
+
+[QuickStart](examples/QuickStart) 由 CLI 生成。它在一个 ArkUI 页面上放置了默认 Swift 视图和两个独立计数器。查看 [ArkTS 页面](examples/QuickStart/entry/src/main/ets/pages/Index.ets)、[默认视图](examples/QuickStart/entry/src/main/swift/Index.swift) 和 [计数器](examples/QuickStart/entry/src/main/swift/Views/CounterView.swift) 即可了解接入方式。
+
+已安装完整离线包并运行过 `oh-swift-ui setup` 时，在仓库根目录使用 PowerShell 7 执行以下命令。首次构建会准备配套 HAR 和 CLI 管理的文件。
+
+```powershell
+.\scripts\build.ps1 -Unsigned
+```
+
+随后用 DevEco Studio 打开 `examples/QuickStart`，同步工程，配置本机签名后点击「运行」。从源码构建工具链时参见[构建说明](scripts/README.md)。
+
 ## 同一页放多个 Swift 视图
 
 新建 `entry/src/main/swift/Views/CountView.swift`。文件名与类型名相同，使用大写英文字母开头的英文标识符，视图需支持无参数初始化。
@@ -127,7 +139,7 @@ Column({ space: 12 }) {
 
 | 阶段 | 进展 |
 | --- | --- |
-| P0～P4 · 运行与绘制 | 已验证 Swift 交叉编译、原生互调、OpenSwiftUI 布局和状态刷新 |
-| P5～P6 · 混合应用 | 已验证 ArkUI 列表、导航与设置表单的混合接入 |
-| P7 · 开发工具 | 已完成本机构建、增量编译和升级测试 |
-| P8 · 开发者预览 | 已提供本地 HAR 和 CLI，支持命名视图及多实例。后续版本在 OH-SwiftUI 独立仓库迭代 |
+| 运行与绘制 | 已验证 Swift 交叉编译、原生互调、OpenSwiftUI 布局和状态刷新 |
+| 混合应用 | 已验证 ArkUI 列表、导航与设置表单的混合接入 |
+| 开发工具 | 已完成本机构建、增量编译和升级测试 |
+| 开发者预览 | 已提供本地 HAR 和 CLI，支持命名视图及多实例 |

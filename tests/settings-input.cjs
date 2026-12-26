@@ -1,6 +1,6 @@
 // Node 24+ loads the same TypeScript transition logic as the ArkUI fields.
 const assert = require('node:assert/strict');
-const { SettingsInput } = require('../examples/QuickStart/entry/src/main/ets/pages/SettingsInput.ts');
+const { SettingsInput } = require('./NativeHost/entry/src/main/ets/pages/SettingsInput.ts');
 const ime = new SettingsInput();
 const values = { name: '小', city: '' };
 let commits = 0;

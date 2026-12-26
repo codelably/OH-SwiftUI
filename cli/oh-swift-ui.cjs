@@ -22,7 +22,7 @@ const sdk = path.join(local, lock.version);
 const resource = path.join(sdk, 'resource');
 const rt = path.join(resource, 'ohos', 'aarch64', 'swiftrt.o');
 const core = path.join(sdk, 'providers/driver/build/swift/lib/swift/ohos/libswiftCore.so');
-const entry = installed ? root : path.join(root, 'examples/QuickStart/entry');
+const entry = installed ? root : path.join(root, 'tests/NativeHost/entry');
 const swiftDir = path.join(entry, 'src/main/swift');
 const prebuilt = path.join(entry, 'src/main/prebuilt', lock.abi);
 const page = installed && require('./module.json').template === 'openswiftui';
@@ -96,12 +96,6 @@ function setup(opts) {
   config.frontend = env.frontend;
   write(pinned, config);
   write(configFile, config);
-  if (installed || packaged) return;
-  const project = path.dirname(entry);
-  const profile = path.join(project, 'build-profile.json5');
-  if (!fs.existsSync(profile)) {
-    fs.copyFileSync(path.join(project, 'build-profile.template.json5'), profile, fs.constants.COPYFILE_EXCL);
-  }
 }
 
 function environment(opts, withCompiler) {

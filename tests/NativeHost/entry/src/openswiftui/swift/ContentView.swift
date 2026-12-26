@@ -4,7 +4,7 @@ import SwiftUI
 import OpenSwiftUICore
 
 @MainActor
-func quickStartRoot(_ reference: Int32) -> AnyView {
+func nativeHostRoot(_ reference: Int32) -> AnyView {
     reference != 0 ? AnyView(ContentView()) : AnyView(CounterPage())
 }
 #endif

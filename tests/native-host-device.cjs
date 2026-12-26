@@ -1,4 +1,4 @@
-// Run on a dedicated device, QuickStart home screen visible. Do not touch during the test.
+// Run on a dedicated device, NativeHost home screen visible. Do not touch during the test.
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
@@ -20,12 +20,12 @@ assert.ok(target && targets.includes(target), 'Connect one device or set OHSWIFT
 const hdc = (...args) => runHdc('-t', target, ...args);
 const shell = cmd => hdc('shell', cmd);
 const pid = shell('pidof ' + bundle);
-assert.match(pid, /^\d+$/, 'Start QuickStart first');
+assert.match(pid, /^\d+$/, 'Start NativeHost first');
 const status = "aa dump -a | grep -F -A 3 'bundle name [" + bundle + "]'";
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 function layout() {
-  assert.equal(shell('pidof ' + bundle), pid, 'QuickStart restarted');
+  assert.equal(shell('pidof ' + bundle), pid, 'NativeHost restarted');
   assert.match(shell(status), /state #FOREGROUND/);
   const dump = shell('uitest dumpLayout -b ' + bundle + ' -p ' + file);
   assert.ok(dump.includes(file), dump);
@@ -44,7 +44,7 @@ function layout() {
 
 function input(command) {
   const response = shell(status + " | grep -q 'state #FOREGROUND' && uitest uiInput " + command);
-  assert.match(response, /No Error/, 'QuickStart lost focus or input failed');
+  assert.match(response, /No Error/, 'NativeHost lost focus or input failed');
 }
 
 function point(rect, x = 0.5, y = 0.5) {

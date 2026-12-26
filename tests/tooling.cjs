@@ -62,6 +62,19 @@ if (process.argv[3]) {
   run(false, 'init', newApp, '--bundle', bundle, '--har', har, '--template', 'starter');
   run(false, 'init', newApp, '--bundle', bundle, '--har', har + '.missing');
   run(true, 'init', newApp, '--bundle', bundle);
+  // The public sample must use the same integration as an ordinary CLI consumer.
+  const sample = path.join(root, 'examples/QuickStart');
+  for (const file of ['build-profile.template.json5', 'entry/build-profile.json5',
+    'entry/oh-package.json5', 'entry/hvigorfile.ts']) {
+    const normalized = dir => read(path.join(dir, file)).replace(/\r\n/g, '\n');
+    assert.equal(normalized(sample), normalized(newApp), 'QuickStart differs from CLI init: ' + file);
+  }
+  const main = path.join(sample, 'entry/src/main');
+  const page = read(path.join(main, 'ets/pages/Index.ets'));
+  assert.match(page, /import \{ SwiftNode \} from '@codelably\/oh-swift-ui'/);
+  assert.doesNotMatch(page, /libquickstart|NodeContent/);
+  assert.deepEqual(fs.readdirSync(main, { recursive: true }).filter(f => /\.(c|cc|cpp|h|hpp)$/.test(f)), []);
+  console.log('PASS QuickStart uses the public HAR, with no application-side C++ host');
   const existing = path.join(work, 'KitExisting');
   fs.cpSync(old, existing, {recursive:true});
   const entry = path.join(existing, 'entry');

@@ -8,7 +8,7 @@
   },
   "bin": {
     "oh-swift-ui": "cli/oh-swift-ui.cjs",
-    "ohswiftui": "cli/ohswiftui.cjs"
+    "ohswiftui": "cli/oh-swift-ui.cjs"
   },
   "scripts": {
     "test": "node tests/tooling.cjs"

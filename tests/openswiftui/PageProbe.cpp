@@ -4,8 +4,8 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
-#include "../../examples/QuickStart/entry/src/main/cpp/trails.h"
-#include "../../examples/QuickStart/entry/src/main/cpp/settings.h"
+#include "../NativeHost/entry/src/main/cpp/trails.h"
+#include "../NativeHost/entry/src/main/cpp/settings.h"
 
 static void settings() {
     auto *page = oh_settings_create();

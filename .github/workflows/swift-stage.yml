@@ -8,6 +8,7 @@ on:
       - 'runtime/**'
       - 'scripts/**'
       - 'kits/oh-swift-ui/**'
+      - 'tests/NativeHost/**'
       - 'tests/compatibility.cjs'
       - 'tests/fixtures/**'
       - 'toolchain/**'

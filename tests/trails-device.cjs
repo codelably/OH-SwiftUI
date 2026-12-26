@@ -1,8 +1,8 @@
-// Run with a single connected test device at QuickStart's home screen.
+// Run with a single connected test device at NativeHost's home screen.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { pid, shell, pause, capture, layout, input, point, click, cleanup } = require('./quickstart-device.cjs');
+const { pid, shell, pause, capture, layout, input, point, click, cleanup } = require('./native-host-device.cjs');
 
 const evidence = name => { if (process.argv.includes('--capture')) capture('trails-' + name); };
 function tap(nodes, id) {
