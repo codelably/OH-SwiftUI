@@ -1,5 +1,9 @@
 # 更新记录
 
+## 0.1.0-preview.1
+- 首个 GitHub 开发者预览版，提供配套 CLI、ARM64 HAR 和 SHA-256 校验文件。
+- QuickStart 使用公开的 SwiftNode 接口。OH-SwiftUI 自有代码采用 MIT 许可。
+
 ## 0.1.0-dev.5
 - HAR、CLI 和 Swift 运行时由 OH-SwiftUI 独立仓库统一构建，公开组件仍为 SwiftNode。
 

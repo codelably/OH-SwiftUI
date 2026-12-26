@@ -57,7 +57,8 @@ const src = path.join(dir, 'Sources');
 const cx = path.join(src, 'ComputeCxx');
 const headers = extract('SwiftHeaders', 'https://github.com/jcmosc/swift-runtime-headers.git',
   '626688ce65f43a83d5822532e1c9e85f92e21106', ['include', 'stdlib']);
-const common = ['--target=aarch64-linux-ohos', '--sysroot=' + sysroot, '-D__OHOS_API__=' + lock.minApi];
+const common = ['--target=aarch64-linux-ohos', '--sysroot=' + sysroot, '-D__OHOS_API__=' + lock.minApi,
+  '-ffile-prefix-map=' + root + '=/OH-SwiftUI'];
 const flags = [...common, '-fPIC', '-O1', '-std=c++20', '-D_GNU_SOURCE', '-DCOMPILED_WITH_SWIFT',
   '-DPURE_BRIDGING_MODE', '-I' + __dirname, '-include', path.join(__dirname, 'reverse.hpp'),
   ...['Platform/include','SwiftCorelibsCoreFoundation/include','Utilities/include',
@@ -208,6 +209,7 @@ function buildGraph(graphObjects) {
     includes.push(path.join(src, name, 'include'));
   }
   const swift = (name, language, pkg = name) => ['-frontend','-parse-as-library','-target',lock.target,
+    '-file-prefix-map', root + '=/OH-SwiftUI',
     '-swift-version',language,'-enable-experimental-feature','Extern','-package-name',pkg,'-module-name',name,
     '-sdk',path.join(target,'sysroot/ohos'),'-resource-dir',path.join(target,'resource'),
     '-module-cache-path',path.join(target,'cache'), ...includes.flatMap(dir => ['-I',dir])];

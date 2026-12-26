@@ -2,20 +2,32 @@
 
 用 Swift 写鸿蒙界面。把 `SwiftNode()` 放进现有 ArkUI 布局，编辑 `Index.swift`，然后在 DevEco Studio 点击「运行」。页面路由、签名和系统能力继续由鸿蒙工程管理。
 
-**开发者预览 · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
+**[0.1.0-preview.1 开发者预览](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
 
 OH-SwiftUI 是 HCompass Kits 收录的独立项目。这个仓库统一维护 `@codelably/oh-swift-ui` HAR、`@codelably/oh-swift-ui-cli`、Swift 运行时和工具链，版本独立于 HCompass Framework。
 
 ## 1. 首次安装
 
-准备 Node.js 24、DevEco Studio 和鸿蒙命令行工具。请确认 PowerShell 中可以运行 `ohpm`、`hvigorw`、`java` 和 `tar`。在离线安装包所在目录运行以下命令。使用本仓库的本机构建时，安装包在 `dist` 下。维护者可参考[构建说明](scripts/README.md)。
+在 Windows x64 上准备 Node.js 24、DevEco Studio 和 API 23 SDK。确认 PowerShell 可以运行 `ohpm`、`hvigorw`、`java` 和 `tar`，并已安装 [Visual C++ x64 运行库](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist)。目标设备使用 ARM64。
+
+### 在线安装
 
 ```powershell
-npm.cmd install -g --offline --ignore-scripts .\codelably-oh-swift-ui-cli-0.1.0-dev.5.tgz
+npm.cmd install -g --ignore-scripts "https://github.com/codelably/OH-SwiftUI/releases/download/v0.1.0-preview.1/codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz"
 oh-swift-ui setup
 ```
 
-完整离线包包含 Swift 编译器、页面 SDK 和 HAR。`setup` 在本机安装工具链并查找鸿蒙 NDK。每台开发机配置一次，设备上无需安装 Swift。
+### 离线安装
+
+从 [GitHub 预览版](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) 下载[完整 CLI 安装包](https://github.com/codelably/OH-SwiftUI/releases/download/v0.1.0-preview.1/codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz) 和 [SHA256SUMS.txt](https://github.com/codelably/OH-SwiftUI/releases/download/v0.1.0-preview.1/SHA256SUMS.txt)。在下载目录执行第一行并与清单中同名文件的摘要核对，一致后再安装。
+
+```powershell
+Get-FileHash .\codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz -Algorithm SHA256
+npm.cmd install -g --offline --ignore-scripts .\codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz
+oh-swift-ui setup
+```
+
+完整安装包包含 Windows Swift 编译器、ARM64 运行库、页面 SDK 和配套 HAR。每台开发机运行一次 `setup` 即可。单独下载 HAR 无法编译 Swift 源码。此版本通过 GitHub Releases 分发，尚未发布到 npm 或 OHPM。
 
 ## 2. 接入应用
 
@@ -142,4 +154,30 @@ Column({ space: 12 }) {
 | 运行与绘制 | 已验证 Swift 交叉编译、原生互调、OpenSwiftUI 布局和状态刷新 |
 | 混合应用 | 已验证 ArkUI 列表、导航与设置表单的混合接入 |
 | 开发工具 | 已完成本机构建、增量编译和升级测试 |
-| 开发者预览 | 已提供本地 HAR 和 CLI，支持命名视图及多实例 |
+| 开发者预览 | 已提供 GitHub 预览版 HAR 和 CLI，支持命名视图及多实例 |
+
+## 仓库目录
+
+```text
+OH-SwiftUI/
+├── cli/                    命令行入口、工程生成与 Swift 编译
+│   └── templates/          Stage 工程、Hvigor 插件和 CMake 模板
+├── kits/oh-swift-ui/       HAR 模块，导出 SwiftNode，处理绘制和触摸事件
+├── runtime/                Swift 控件、视图生命周期与原生桥接
+├── toolchain/              Swift 版本、校验值和 OpenSwiftUI 页面 SDK 构建
+├── examples/QuickStart/    使用公开 HAR 的示例应用
+├── scripts/                构建 HAR、组装离线包、准备示例和配置签名
+├── tests/                  工程接入、编译兼容性和设备回归
+│   └── NativeHost/         底层互调、混合页面和性能对照工程
+├── licenses/               第三方许可证原文
+├── .github/workflows/      Windows 自托管构建与验证
+└── package.json            CLI 包名、版本、命令入口和打包清单
+```
+
+**应用开发者**通常只需修改模块的 `src/main/ets/` 和 `src/main/swift/`。模块下的 `oh-swift-ui/` 和 `src/main/cpp/oh-swift-ui/` 由 CLI 管理。运行示例可从 [QuickStart](examples/QuickStart/README.md) 开始。
+
+**维护者**可查看[源码构建说明](scripts/README.md)和[原生测试说明](tests/NativeHost/README.md)。构建后生成的 `dist/` 存放 HAR 与 CLI 安装包，`.ohswiftui-local/` 存放本机工具链、缓存和日志。这两个目录均不提交到 Git。
+
+## 许可
+
+OH-SwiftUI 自有代码采用 [MIT 许可](LICENSE)。离线包中的 Swift、OpenSwiftUI 等组件沿用各自的许可，详见[第三方声明](THIRD_PARTY_NOTICES.md)。

@@ -57,7 +57,7 @@ const page = loadPageSDK(path.resolve(process.env.OHSWIFTUI_SDK || config.pageSD
 const work = path.join(home, 'compatibility', lock.abi);
 fs.mkdirSync(work, {recursive:true});
 const controls = path.join(root, 'runtime/openswiftui/Controls.swift');
-const args = pageArgs(page, lock, work);
+const args = pageArgs(page, lock, work, process.env.OHSWIFT_NATIVE || config.native);
 const results = [];
 for (const [name, expression, property = ''] of cases) {
   const source = path.join(work, 'Probe' + name + '.swift');

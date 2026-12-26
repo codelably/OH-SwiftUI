@@ -93,9 +93,11 @@ function command(name, exe, args) {
 function swift(
     name, pkg = name, options = [], ver = '5', inputs = files(pkg + '/Sources/' + name, /\.swift$/)) {
   const list = 'scan/' + name + '.txt';
-  write(list, inputs.map(abs).join('\n') + '\n');
+  // Relative input names keep Swift's #file literals free of workstation paths.
+  write(list, inputs.map(file => path.relative(out, abs(file))).join('\n') + '\n');
   const args = [
     '-frontend',
+    '-file-prefix-map', root + '=/OH-SwiftUI',
     '-D',
     'SWIFT_PACKAGE',
     '-parse-as-library',
@@ -133,7 +135,8 @@ function edit(file, pattern, value) {
 }
 const bin = name => path.join(native, 'llvm/bin/' + name + '.exe');
 const ndk =
-    ['--target=aarch64-linux-ohos', '--sysroot=' + path.join(native, 'sysroot'), '-D__OHOS_API__=' + minApi];
+    ['--target=aarch64-linux-ohos', '--sysroot=' + path.join(native, 'sysroot'), '-D__OHOS_API__=' + minApi,
+     '-ffile-prefix-map=' + root + '=/OH-SwiftUI'];
 function nativeObjects() {
   const roots = [
     'OpenCombine/Sources/COpenCombineHelpers', 'OpenRenderBox/Sources/OpenRenderBoxCxx',

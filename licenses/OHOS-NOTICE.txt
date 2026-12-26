@@ -1,0 +1,18 @@
+swift-toolchain-ohos — OHOS-built Swift 6.0.3 toolchain payload
+
+This repository distributes a build product of the Swift toolchain for
+OpenHarmony (aarch64), together with the small wrapper scripts and documents
+that accompany it.
+
+Upstream:         Swift 6.0.3 RELEASE — https://github.com/swiftlang/swift
+Upstream license: Apache License 2.0 with the Swift Runtime Library Exception
+                  https://github.com/swiftlang/swift/blob/main/LICENSE.txt
+
+Unless a file states otherwise, the documents and wrapper scripts in this
+repository are provided under the Apache License 2.0.
+
+The source trees under payload-src/ keep their own licence files verbatim
+(for example payload-src/source/libdispatch/LICENSE); this repository does not
+rewrite or supersede the upstream licences.
+
+No ownership over upstream Swift sources is claimed here.

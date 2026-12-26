@@ -27,11 +27,15 @@ function loadPageSDK(dir, lock, revision) {
 }
 
 // Keep the compatibility probes on the same target, import paths and feature flags as Hvigor.
-function pageArgs({dir, inc, uiFlags}, lock, work) {
+function pageArgs({dir, inc, uiFlags}, lock, work, native) {
   const input = name => path.join(dir, name);
+  // The release uses the developer's NDK instead of redistributing a full sysroot.
+  const external = fs.existsSync(input('compat-headers/fts.h'));
+  const sysroot = external ? path.join(native, 'sysroot') : input('target-sdk/sysroot/ohos');
   return ['-frontend', '-D', 'SWIFT_PACKAGE', '-parse-as-library', '-target', lock.target,
     '-swift-version', '5', '-Xcc', '-w', '-enable-experimental-feature', 'Extern', '-package-name', 'OpenSwiftUI',
-    '-module-name', 'OpenSwiftUI', '-sdk', input('target-sdk/sysroot/ohos'),
+    '-module-name', 'OpenSwiftUI', '-sdk', sysroot,
+    ...(external ? ['-I', input('compat-headers')] : []),
     '-resource-dir', input('target-sdk/resource'), '-module-cache-path', path.join(work, 'module-cache'),
     ...inc.flatMap(d => ['-I', input(d)]), ...uiFlags, '-D', 'OH_SWIFT_PAGE'];
 }
@@ -43,7 +47,7 @@ function compilePage(run, env, lock, work, variant, sources) {
   const object = path.join(work, 'OpenSwiftUI.o');
   const list = path.join(work, 'sources.txt');
   fs.writeFileSync(list, sources.join('\n') + '\n');
-  run(env.frontend, [...pageArgs(env.page, lock, work), '-filelist', list,
+  run(env.frontend, [...pageArgs(env.page, lock, work, env.native), '-filelist', list,
     '-c', variant === 'debug' ? '-Onone' : '-O', '-o', object]);
   for (const name of runtime) fs.copyFileSync(input(name), path.join(work, name));
   run(path.join(path.dirname(env.clang), 'clang++' + path.extname(env.clang)), [

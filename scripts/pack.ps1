@@ -24,15 +24,26 @@ try {
     $assets = "$temp/package/dist"
     if (!(Test-Path "$assets/$har")) { throw 'Missing HAR in package' }
     $payload = "$assets/windows-x64.tar.gz"
-    # The frontend's DLLs are resolved relative to the executable.
-    $binaries = @(Get-ChildItem -LiteralPath $bin -File | Where-Object {
-        $_.Name -eq 'swift-frontend.exe' -or $_.Extension -eq '.dll'
-    } | ForEach-Object { "bin/$($_.Name)" })
-    if ((Split-Path -Leaf $bin) -ne 'bin' -or 'bin/swift-frontend.exe' -notin $binaries) { throw 'Expected bin/swift-frontend.exe' }
-    tar -czf $payload -C $sdk resource providers/driver/build/swift/lib/swift/ohos/libswiftCore.so page-sdk LICENSE NOTICE -C (Split-Path -Parent $bin) @binaries
+    # Explicit Swift 6.0.3 frontend imports. The Microsoft CRT is a system prerequisite.
+    $binaries = @('swift-frontend.exe','swiftCore.dll','cmark-gfm.dll',
+        'SwiftCompilerPluginMessageHandling.dll','SwiftSyntaxMacroExpansion.dll','SwiftOperators.dll',
+        'SwiftSyntaxMacros.dll','SwiftSyntaxBuilder.dll','SwiftParserDiagnostics.dll','SwiftBasicFormat.dll',
+        'SwiftIDEUtils.dll','SwiftParser.dll','SwiftDiagnostics.dll','SwiftSyntax.dll') |
+        ForEach-Object { "bin/$_" }
+    if ((Split-Path -Leaf $bin) -ne 'bin') { throw 'Expected bin/swift-frontend.exe' }
+    $compat = "$temp/page-sdk/compat-headers"
+    New-Item -ItemType Directory -Path $compat -Force | Out-Null
+    Copy-Item -LiteralPath "$sdk/page-sdk/target-sdk/sysroot/ohos/usr/include/fts.h" -Destination $compat
+    # Swift imports use the local OHOS SDK. Keep only the Swift-specific headers,
+    # the compiled modules, the runtime set in page.json and the linker inputs.
+    $exclude = @('--exclude=page-sdk/target-sdk/sysroot', '--exclude=page-sdk/target-sdk/resource/clang/bin',
+        '--exclude=page-sdk/target-sdk/resource/clang/share', '--exclude=page-sdk/target-sdk/resource/clang/lib',
+        '--exclude=page-sdk/target-sdk/*.so', '--exclude=page-sdk/target-sdk/*.a')
+    tar -czf $payload @exclude -C $sdk resource providers/driver/build/swift/lib/swift/ohos/libswiftCore.so page-sdk LICENSE NOTICE -C $temp page-sdk/compat-headers -C (Split-Path -Parent $bin) @binaries
     if ($LASTEXITCODE) { throw 'Cannot pack the toolchain' }
     $items = tar -tf $payload
-    if ($LASTEXITCODE -or $items -match '(^/|\.\./|\\|(?:local|paths)\.json$|\.(?:log|p12|p7b|pem|key|jks|hap)$)') {
+    if ($LASTEXITCODE -or $items -match '(^/|\.\./|\\|(?:local|paths)\.json$|\.(?:log|p12|p7b|pem|key|jks|hap)$|^page-sdk/target-sdk/sysroot/|^page-sdk/target-sdk/.*\.(a|so)$)' -or
+        $items -notcontains 'page-sdk/compat-headers/fts.h' -or $items -notcontains 'page-sdk/licenses/OpenSwiftUI.txt') {
         throw 'Unexpected SDK contents'
     }
     (Get-FileHash $payload).Hash.ToLowerInvariant() | Set-Content "$payload.sha256" -Encoding ascii
@@ -40,6 +51,11 @@ try {
     tar -czf "$temp/full.tgz" -C $temp package
     if ($LASTEXITCODE) { throw 'Installer packaging failed' }
     Copy-Item -LiteralPath "$temp/full.tgz" -Destination $result -Force
+    $checksums = foreach ($file in $result, "$root/dist/$har") {
+        $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+        "$sum  $(Split-Path -Leaf $file)"
+    }
+    $checksums | Set-Content "$root/dist/SHA256SUMS.txt" -Encoding ascii
     Get-FileHash $result | Select-Object Hash, Path
 } finally {
     Pop-Location

@@ -1,6 +1,6 @@
 {
   "name": "@codelably/oh-swift-ui-cli",
-  "version": "0.1.0-dev.5",
+  "version": "0.1.0-preview.1",
   "private": true,
   "description": "Build Swift modules for HarmonyOS Stage applications",
   "engines": {
@@ -14,7 +14,7 @@
     "test": "node tests/tooling.cjs"
   },
   "files": [
-    "dist/oh-swift-ui-0.1.0-dev.5.har",
+    "dist/oh-swift-ui-0.1.0-preview.1.har",
     "cli/*.cjs",
     "cli/templates",
     "runtime/**/*.swift",
@@ -27,6 +27,13 @@
     "kits/oh-swift-ui/src/main/cpp/counter.h",
     "kits/oh-swift-ui/src/main/cpp/counter.cpp",
     "kits/oh-swift-ui/src/main/cpp/counter_surface.h",
-    "kits/oh-swift-ui/src/main/cpp/counter_surface.cpp"
-  ]
+    "kits/oh-swift-ui/src/main/cpp/counter_surface.cpp",
+    "THIRD_PARTY_NOTICES.md",
+    "licenses/*.txt"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codelably/OH-SwiftUI.git"
+  }
 }

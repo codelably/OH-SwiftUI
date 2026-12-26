@@ -2,7 +2,7 @@
 
 `@codelably/oh-swift-ui` 提供可嵌入 ArkUI 布局的 `SwiftNode`。本地预览支持 Windows x64 开发机和 API 23 的 ARM64 设备。
 
-安装配套的离线 CLI 后，首次运行 `oh-swift-ui setup`，再在 Stage 工程根目录运行 `oh-swift-ui add entry`。同步 DevEco Studio 工程，打开原有页面。
+从 [GitHub Releases](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) 安装配套的离线 CLI 后，首次运行 `oh-swift-ui setup`，再在 Stage 工程根目录运行 `oh-swift-ui add entry`。同步 DevEco Studio 工程，打开原有页面。
 
 ```typescript
 import { SwiftNode } from '@codelably/oh-swift-ui'
@@ -20,4 +20,4 @@ struct Index {
 
 编辑 `entry/src/main/swift/Index.swift`，点击运行。还可以在 `src/main/swift/Views/ProfileCard.swift` 中声明有无参初始化器的 `ProfileCard: View`，用 `SwiftNode({ name: 'ProfileCard' })` 挂载。每个节点独立持有状态。
 
-OH-SwiftUI 由独立仓库统一维护 HAR、Swift 运行时、工具链和 CLI。HCompass Kits 收录接入文档。当前请使用同版本的离线 CLI，单独引入 HAR 无法编译 Swift 源码。
+OH-SwiftUI 由独立仓库统一维护 HAR、Swift 运行时、工具链和 CLI。HCompass Kits 收录接入文档。自有代码采用 MIT 许可。请使用同版本的离线 CLI，单独引入 HAR 无法编译 Swift 源码。

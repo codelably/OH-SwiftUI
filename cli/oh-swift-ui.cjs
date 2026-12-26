@@ -67,6 +67,15 @@ function setup(opts) {
       mkdir(sdk);
       run('tar', ['-xf', payload, '-C', sdk]);
     }
+    // SwiftGlibc's module map also requires assert.h at a fixed relative path.
+    // Forward it to the local NDK when the archive omits the full sysroot.
+    if (fs.existsSync(path.join(pageDir, 'compat-headers/fts.h'))) {
+      const header = path.join(pageDir, 'target-sdk/sysroot/ohos/usr/include/assert.h');
+      if (!fs.existsSync(header)) {
+        mkdir(path.dirname(header));
+        fs.writeFileSync(header, '#include <assert.h>\n', { flag: 'wx' });
+      }
+    }
     config.payload = sha;
     config.frontend = compiler;
     config.pageSDK = pageDir;

@@ -68,4 +68,4 @@ node tests/verify-hap.cjs
 
 一次变更可同时修改 CLI、HAR、运行时和 SDK。发布预览版前同步更新根 `package.json` 的版本及 HAR 文件名、Kit 的 `oh-package.json5` 和更新记录，核对离线包与 HAR 版本一致。Swift 编译器和上游依赖按各自的锁定版本管理。
 
-指南在独立的 HCompass/docs 仓库维护。更新接入方式时，同步检查该仓库的 `kits/oh-swift-ui.md`，无需变更 HCompass 主工程。当前预览包仅供本地验证，对外分发前需核查第三方许可。
+指南在独立的 HCompass/docs 仓库维护。更新接入方式时，同步检查该仓库的 `kits/oh-swift-ui.md`，无需变更 HCompass 主工程。GitHub 预览版使用 `v<版本号>` 标签，附完整 CLI、HAR 和 `SHA256SUMS.txt`。发布前核对 [第三方声明](../THIRD_PARTY_NOTICES.md) 和实际打包内容。
