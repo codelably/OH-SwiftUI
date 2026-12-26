@@ -149,12 +149,22 @@ Column({ space: 12 }) {
 
 `Text`、`Button`、`@State`、`VStack`、`HStack`、`frame`、文字点击与换行已有真机验证。当前 `Text` 和 `Button` 使用鸿蒙绘制实现。输入、滚动列表与导航建议继续使用 ArkUI。更多示例见 [QuickStart](examples/QuickStart)。
 
-| 阶段 | 进展 |
-| --- | --- |
-| 运行与绘制 | 已验证 Swift 交叉编译、原生互调、OpenSwiftUI 布局和状态刷新 |
-| 混合应用 | 已验证 ArkUI 列表、导航与设置表单的混合接入 |
-| 开发工具 | 已完成本机构建、增量编译和升级测试 |
-| 开发者预览 | 已提供 GitHub 预览版 HAR 和 CLI，支持命名视图及多实例 |
+## 演进路线
+
+<!-- 每次发布时同步更新当前版本与链接、所在阶段、已交付能力、下一目标及表中进度，并核对页首、安装命令和支持范围。 -->
+**当前版本 [v0.1.0-preview.1](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) · 开发者预览已发布**
+
+已支持通过 CLI 接入工程，用 `SwiftNode` 挂载多个独立视图。下一版 [v0.2.0-preview.1](docs/VERSION-PLAN.md#runtime) 将进入第一阶段，优先完善嵌套布局、状态刷新和绘制。
+
+| 阶段 | 目标版本 | 开发者将能做什么 | 进度 |
+| --- | --- | --- | --- |
+| 一 · 基础 UI 与运行时 | v0.2.x | 用 Swift 编写列表、表单和多页面流程，与 ArkTS 双向传递数据和事件 | 下一阶段 |
+| 二 · SwiftUI 兼容性 | v0.3.x | 迁移使用共享状态、异步数据、网格和多标签导航的页面 | 计划中 |
+| 三 · 动画、手势与图形 | v0.4.x | 实现交互动画、组合手势、自定义布局与绘图 | 计划中 |
+| 四 · 鸿蒙集成与性能 | v0.5.x ～ v0.9.x | 适配多窗口、无障碍和系统服务，优化长列表、构建与调试体验 | 计划中 |
+| 五 · 应用迁移与正式发布 | v1.0.0 | 迁移多模块应用，按稳定的公开接口和升级指南发布应用 | 计划中 |
+
+表中列出各阶段目标。各版本已支持的能力和限制见 [GitHub Releases](https://github.com/codelably/OH-SwiftUI/releases)。
 
 ## 仓库目录
 
@@ -162,6 +172,7 @@ Column({ space: 12 }) {
 OH-SwiftUI/
 ├── cli/                    命令行入口、工程生成与 Swift 编译
 │   └── templates/          Stage 工程、Hvigor 插件和 CMake 模板
+├── docs/                   版本计划、开发要求与验收标准
 ├── kits/oh-swift-ui/       HAR 模块，导出 SwiftNode，处理绘制和触摸事件
 ├── runtime/                Swift 控件、视图生命周期与原生桥接
 ├── toolchain/              Swift 版本、校验值和 OpenSwiftUI 页面 SDK 构建
@@ -176,7 +187,7 @@ OH-SwiftUI/
 
 **应用开发者**通常只需修改模块的 `src/main/ets/` 和 `src/main/swift/`。模块下的 `oh-swift-ui/` 和 `src/main/cpp/oh-swift-ui/` 由 CLI 管理。运行示例可从 [QuickStart](examples/QuickStart/README.md) 开始。
 
-**维护者**可查看[源码构建说明](scripts/README.md)和[原生测试说明](tests/NativeHost/README.md)。构建后生成的 `dist/` 存放 HAR 与 CLI 安装包，`.ohswiftui-local/` 存放本机工具链、缓存和日志。这两个目录均不提交到 Git。
+**维护者**可查看[版本计划与验收清单](docs/VERSION-PLAN.md)、[源码构建说明](scripts/README.md)和[原生测试说明](tests/NativeHost/README.md)。构建后生成的 `dist/` 存放 HAR 与 CLI 安装包，`.ohswiftui-local/` 存放本机工具链、缓存和日志。这两个目录均不提交到 Git。
 
 ## 许可
 
