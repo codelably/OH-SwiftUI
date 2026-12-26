@@ -1,0 +1,34 @@
+# Local research, SDKs and signing
+/.OH-SwiftUI/
+/.ohswiftui-local/
+/dist/
+*.har
+*.tgz
+*.so
+*.log
+*.key
+*.pem
+.env
+.env.*
+.DS_Store
+Thumbs.db
+# Local DevEco profile contains machine-specific paths and encrypted credentials.
+/examples/QuickStart/build-profile.json5
+/examples/QuickStart/entry/src/main/prebuilt/
+.idea/
+.hvigor/
+.cxx/
+.preview/
+oh_modules/
+node_modules/
+build/
+local.properties
+*.p12
+*.p7b
+*.csr
+*.cer
+*.hap
+*.hsp
+*.app
+*.keystore
+*.jks

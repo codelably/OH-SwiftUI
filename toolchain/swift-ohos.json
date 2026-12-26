@@ -1,0 +1,18 @@
+{
+  "version": "6.0.3-ohos.1",
+  "swift": "6.0.3",
+  "abi": "arm64-v8a",
+  "target": "aarch64-unknown-linux-ohos",
+  "minApi": 23,
+  "archive": "swift-6.0.3-ohos.1-aarch64.tar.gz",
+  "sha256": "ec00b9a545edb2e50a045bebec4b0fc39c06061e49cbf67d78cc7dc864004c06",
+  "runtimeSha256": "851bb3da72827ff19a190e86c7fbdaba83df99323e3b18b8aabb8a1d0589afde",
+  "modules": [
+    "Swift",
+    "SwiftOnoneSupport",
+    "_Concurrency",
+    "_StringProcessing",
+    "_RegexParser",
+    "Synchronization"
+  ]
+}

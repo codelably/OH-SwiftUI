@@ -1,0 +1,84 @@
+{
+  "string": [
+    {
+      "name": "open_settings",
+      "value": "个人设置 · 输入与字号"
+    },
+    {
+      "name": "settings_title",
+      "value": "个人设置"
+    },
+    {
+      "name": "settings_done",
+      "value": "返回首页"
+    },
+    {
+      "name": "settings_name",
+      "value": "昵称"
+    },
+    {
+      "name": "settings_name_hint",
+      "value": "请输入昵称"
+    },
+    {
+      "name": "settings_city",
+      "value": "所在城市"
+    },
+    {
+      "name": "settings_city_hint",
+      "value": "选填"
+    },
+    {
+      "name": "settings_large",
+      "value": "大字号"
+    },
+    {
+      "name": "settings_save",
+      "value": "保存"
+    },
+    {
+      "name": "settings_cancel",
+      "value": "撤销修改"
+    },
+    {
+      "name": "settings_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "settings_preview",
+      "value": "个人名片"
+    },
+    {
+      "name": "settings_empty",
+      "value": "输入昵称后预览"
+    },
+    {
+      "name": "settings_rules",
+      "value": "昵称必填，每项最多 24 个字符。保存后在本次应用会话内有效。"
+    },
+    {
+      "name": "settings_limit",
+      "value": "内容超过 24 个字符"
+    },
+    {
+      "name": "settings_editing",
+      "value": "输入法正在组字"
+    },
+    {
+      "name": "settings_language",
+      "value": "English"
+    },
+    {
+      "name": "settings_draft",
+      "value": "尚未保存"
+    },
+    {
+      "name": "settings_required",
+      "value": "昵称不能为空"
+    },
+    {
+      "name": "settings_swift",
+      "value": "由 Swift 更新"
+    }
+  ]
+}

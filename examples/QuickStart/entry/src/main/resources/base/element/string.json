@@ -1,0 +1,71 @@
+{
+  "string": [
+    { "name": "open_trails", "value": "城市漫步 · 列表与导航" },
+    { "name": "trails", "value": "城市漫步" },
+    { "name": "walk_summary", "value": "路线 %1$d · %2$d 分钟" },
+    { "name": "walk_count", "value": "%d 条路线" },
+    { "name": "back_to_list", "value": "返回列表" },
+    { "name": "all_walks", "value": "全部" },
+    { "name": "saved_walks", "value": "仅收藏" },
+    { "name": "empty_walks", "value": "暂无路线，点击「新增」添加一条。" },
+    { "name": "save", "value": "收藏" },
+    { "name": "saved", "value": "已收藏" },
+    { "name": "unsave", "value": "取消收藏" },
+    { "name": "add_walk", "value": "＋ 新增" },
+    { "name": "delete_walk", "value": "删除路线" },
+    { "name": "wide", "value": "恢复宽度" },
+    { "name": "narrow", "value": "窄屏" },
+    { "name": "light_mode", "value": "浅色" },
+    { "name": "dark_mode", "value": "深色" },
+    { "name": "open_swiftui", "value": "OpenSwiftUI" },
+    { "name": "state_hint", "value": "点击「增加」或原生按钮累加，点击「归零」重置两处计数。" },
+    { "name": "open_reference", "value": "打开基础示例 · ContentView" },
+    { "name": "reference_hint", "value": "点击「增加」更新计数，重新进入后从零开始。" },
+    { "name": "open_counter", "value": "打开 Swift 计数器" },
+    { "name": "shrink_counter", "value": "缩窄页面" },
+    { "name": "expand_counter", "value": "恢复宽度" },
+    { "name": "close_counter", "value": "返回首页" },
+    { "name": "counter_hint", "value": "两个按钮共享同一个 Swift 计数。试着交替点击。" },
+    { "name": "counter_failed", "value": "计数器加载失败，请重新计算后再试。" },
+    {
+      "name": "baseline",
+      "value": "ArkTS 对照"
+    },
+    {
+      "name": "prebuilt",
+      "value": "Swift · 预编译"
+    },
+    {
+      "name": "source",
+      "value": "Swift · 源码"
+    },
+    {
+      "name": "result",
+      "value": "计算结果"
+    },
+    {
+      "name": "retry",
+      "value": "重新计算"
+    },
+    {
+      "name": "load_failed",
+      "value": "无法加载 Swift 模块"
+    },
+    {
+      "name": "pending",
+      "value": "计算中"
+    },
+    {
+      "name": "baseline_hint",
+      "value": "计算由 ArkTS 完成，应用未加载原生库。"
+    },
+    {
+      "name": "prebuilt_hint",
+      "value": "计算由随应用打包的 Swift 动态库完成。"
+    },
+    {
+      "name": "source_hint",
+      "value": "修改 Answer.swift 后重新运行，查看新的计算结果。"
+    }
+  ]
+}

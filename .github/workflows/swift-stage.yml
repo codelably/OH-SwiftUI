@@ -1,0 +1,35 @@
+name: Swift Stage integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'cli/**'
+      - 'runtime/**'
+      - 'scripts/**'
+      - 'kits/oh-swift-ui/**'
+      - 'tests/compatibility.cjs'
+      - 'tests/fixtures/**'
+      - 'toolchain/**'
+      - 'examples/QuickStart/**'
+      - 'tests/tooling.*'
+      - 'tests/openswiftui/**'
+      - 'tests/verify-hap.cjs'
+      - 'package.json'
+      - '.github/workflows/swift-stage.yml'
+permissions:
+  contents: read
+jobs:
+  stage:
+    # Provision Node 24, PowerShell 7, HarmonyOS command line tools and local assets.
+    # OHSWIFT_ARCHIVE / OHSWIFT_FRONTEND / OHSWIFT_NATIVE / OHSWIFTUI_SDK /
+    # OHSWIFT_PREVIOUS_CLI must point outside the checkout. No signing keys needed.
+    runs-on: [self-hosted, Windows, X64, harmonyos]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify starter and OpenSwiftUI applications, including dev.1 upgrades
+        shell: pwsh
+        run: .\tests\tooling.ps1

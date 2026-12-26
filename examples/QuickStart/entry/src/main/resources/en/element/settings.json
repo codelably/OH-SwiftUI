@@ -1,0 +1,84 @@
+{
+  "string": [
+    {
+      "name": "open_settings",
+      "value": "Profile · Input and text size"
+    },
+    {
+      "name": "settings_title",
+      "value": "Profile"
+    },
+    {
+      "name": "settings_done",
+      "value": "Home"
+    },
+    {
+      "name": "settings_name",
+      "value": "Display name"
+    },
+    {
+      "name": "settings_name_hint",
+      "value": "Enter your name"
+    },
+    {
+      "name": "settings_city",
+      "value": "City"
+    },
+    {
+      "name": "settings_city_hint",
+      "value": "Optional"
+    },
+    {
+      "name": "settings_large",
+      "value": "Larger text"
+    },
+    {
+      "name": "settings_save",
+      "value": "Save"
+    },
+    {
+      "name": "settings_cancel",
+      "value": "Revert"
+    },
+    {
+      "name": "settings_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "settings_preview",
+      "value": "Profile preview"
+    },
+    {
+      "name": "settings_empty",
+      "value": "Enter a name to see your profile"
+    },
+    {
+      "name": "settings_rules",
+      "value": "A name is required. Each field allows 24 characters. Changes are saved for this session."
+    },
+    {
+      "name": "settings_limit",
+      "value": "Use no more than 24 characters"
+    },
+    {
+      "name": "settings_editing",
+      "value": "Composing text"
+    },
+    {
+      "name": "settings_language",
+      "value": "中文"
+    },
+    {
+      "name": "settings_draft",
+      "value": "Unsaved changes"
+    },
+    {
+      "name": "settings_required",
+      "value": "A name is required"
+    },
+    {
+      "name": "settings_swift",
+      "value": "Updated by Swift"
+    }
+  ]
+}
