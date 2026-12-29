@@ -426,7 +426,7 @@
 
 <a id="layout-results"></a>
 
-## v0.2.0-preview.1 · 阶段一 · 开发者预览
+## v0.2.0-preview.1 · 阶段一 · 已发布
 
 2026-12-29 完成本版四项专项验证。前一公开版为 v0.1.0-preview.1。功能提交为 `7788115`，[发布附件](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1)包含完整 CLI、独立 HAR 和 SHA-256 清单。
 
@@ -475,7 +475,13 @@
 - `npm.cmd test`、兼容性探针、HAR 构建、完整包打包、离线安装、`setup`、`doctor`、QuickStart 和 NativeHost 的 openswiftui 无签名 HAP 校验通过。原始样例仍为 22/34，未上调未验证的 API 等级。默认视图离屏点击从 Hello World 变为 Welcome。
 - `tests/tooling.ps1` 的 15 个构建及诊断步骤通过。包含两种模板、新建和接入、缓存与错误修复，以及从公开版 0.1.0-preview.1 升级的预览、应用、重复应用、HAR 替换、源码和构建配置哈希检查。页面模板 Debug 首次构建 11.647 s，仅改 ArkTS 后 7.834 s。
 - 跨仓文档提交 `codelably/hcompass-docs@f38479a` 和 `082501b`，涉及 SwiftNode 指南、兼容性示例、升级、安装与文章版本标签。示例与测试文件核对一致，`npm run docs:check` 通过，发布构建检查 198 个页面。专区 8 页和 Kits 入口均已检查标题标签与正文。
-- 更新内嵌说明后重新构建 HAR 和完整 CLI，核对校验清单，离线安装后运行 `setup`、`init`、`doctor` 和 Swift 编译，复核 QuickStart 无签名 HAP。核对独立 HAR、CLI 内置 HAR 和新工程中的 HAR 摘要一致。跨版本回退及线上站点需单独复查。
+- 更新内嵌说明后重新构建 HAR 和完整 CLI，核对校验清单，离线安装后运行 `setup`、`init`、`doctor` 和 Swift 编译，复核 QuickStart 无签名 HAP。独立 HAR、CLI 内置 HAR 和新工程中的 HAR 摘要一致。
+
+### 发布复核
+
+- 预览标签指向 `50f201f`。从 GitHub Releases 重新下载三个附件，SHA-256 均与本地构建一致。使用下载的完整包在空目录离线安装，运行环境检查、创建工程、Swift Release 编译以及工程 HAR 比对均通过。在线安装命令选中了同一附件。
+- [文档专区](https://hcompass.codelably.com/oh-swift-ui/) 8 页和 [Kits 入口](https://hcompass.codelably.com/kits/oh-swift-ui.html) 均返回 HTTP 200。7 页使用本次更新标签，创建应用与接入已有应用两页保留最初新增标签。已核对可见正文不含发布版本号。
+- [远程集成任务](https://github.com/codelably/OH-SwiftUI/actions/runs/52439682533) 发布复核时仍在排队。本次不计入远程 CI 通过记录，跨版本回退仍待单独验证。
 
 <a id="record"></a>
 
