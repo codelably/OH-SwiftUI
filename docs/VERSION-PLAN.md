@@ -2,9 +2,9 @@
 
 本清单供维护者排期、开发、测试和发布使用。[项目首页](../README.md#演进路线)只展示已发布进度和五阶段目标。
 
-**已发布**　[v0.1.0-preview.1](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) · 开发者预览
+**已发布**　[v0.2.0-preview.1](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) · 第一阶段 · [嵌套布局、状态刷新与绘制接口](#layout-results)
 
-**下一版**　[v0.2.0-preview.1](#runtime) · 嵌套布局、状态刷新与绘制接口 · [专项验证通过，待发布验收](#layout-results)
+**下一版**　[v0.2.0-preview.2](#basic-controls) · 图文、基础控件与修饰符
 
 **发布单位**　五个阶段共规划 22 个版本。每个版本独立开发、验收和发布，前一版的验收用例进入后续版本的回归集。版本号表示计划顺序，未承诺发布日期。
 
@@ -34,7 +34,7 @@
 
 ### 目录与职责
 
-按开发任务组织页面。同一主题只维护一份，标注适用版本、最低支持版本和不兼容变化，历史变更按版本检索。新增独立开发流程时才拆页。下表中的后续目录随功能交付创建，未实现功能不发布空页。
+按开发任务组织页面，同一主题只维护一份。沿用 Framework 的 `releasePage`，在文档站 `.vitepress/config.mts` 按页标记最近一次新增或更新的版本。标题、侧栏和前后篇导航共用标签，未改动的页面保留原标签。正文和安装示例不写发布版本号，历史版本、最低支持版本和不兼容变更由 GitHub Releases 与维护清单记录。新增独立开发流程时才拆页，未实现功能不发布空页。
 
 | 文档仓库相对路径 | 内容与边界 |
 | --- | --- |
@@ -96,6 +96,8 @@
 - [x] 两种窗口宽度下分别验证三层嵌套、重叠、空内容和长文本。记录预期与实际矩形，换算后各边误差不超过 1 个物理像素。调整窗口后命中区域随布局更新。
 - [x] 点击和异步回调分别修改状态，无需额外触摸即可刷新。连续 100 次递增的终值准确，两个实例互不影响。反复挂载、卸载 50 次后无残留会话或卸载后回调。
 - [x] 用不匹配的接口版本验证错误可定位且无崩溃。保留原 QuickStart 行为、编译基线和首份分段性能记录。
+
+<a id="basic-controls"></a>
 
 ### v0.2.0-preview.2 · 图文、基础控件与修饰符
 
@@ -424,13 +426,13 @@
 
 <a id="layout-results"></a>
 
-## v0.2.0-preview.1 · 阶段一 · 待验收
+## v0.2.0-preview.1 · 阶段一 · 开发者预览
 
-2026-12-29 完成本版四项专项验证。前一公开版为 v0.1.0-preview.1。本记录对应本地开发构建，未发布。发布前仍需按[逐版发布清单](#release)复核。
+2026-12-29 完成本版四项专项验证。前一公开版为 v0.1.0-preview.1。功能提交为 `7788115`，[发布附件](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1)包含完整 CLI、独立 HAR 和 SHA-256 清单。
 
 ### 运行环境与接口
 
-- Windows x64、Node.js 24.15.0、Swift 6.0.3、[OHOS 运行库 6.0.3-ohos.1](../toolchain/swift-ohos.json)、NDK 6.1.0.105、API 23、ARM64、Release，HAR 和 CLI 均为 0.2.0-preview.1。开鸿测试机 A 运行 OpenHarmony 6.1.0.32，外接屏 1920 × 1200，60 Hz，实测 1 px/vp。
+- Windows x64、Node.js 24.15.0、Swift 6.0.3、[OHOS 运行库 6.0.3-ohos.1](../toolchain/swift-ohos.json)、NDK 6.1.0.105、API 23、ARM64、Release，HAR 和 CLI 均为 0.2.0-preview.1。OpenHarmony 设备 A 的系统版本为 6.1.0.32，外接屏 1920 × 1200，60 Hz，实测 1 px/vp。
 - OpenSwiftUI 固定在 `93700d807dc19a93a418cb37613f770e13d95e1a`。[适配层](../toolchain/openswiftui/core.cjs)接入事务通知、传递视图身份，跳过条件分支消失时残留的零透明度控件。保留 Native Drawing。主队列依赖当前 libdispatch 的两个 CoreFoundation 入口，升级运行库时须复核。
 - 每次挂载建立独立视图树和主线程通知。有效尺寸触发布局，同一实例调整尺寸时保留状态并取消按压。主队列同轮状态写入合并，依次执行布局、输出显示列表、复制帧、请求显示回调、绘制和提交。卸载取消通知并断开视图树回调。仅验证即时主队列任务，延迟动画调度另测。
 - [ABI 2](../kits/oh-swift-ui/src/main/cpp/counter_frame.h) 分开记录挂载 ID、图内控件 ID 和帧序号。矩形使用 vp，触摸从节点物理坐标按宽高归一化。文字字节只在回调期间有效。空帧也递增序号并清屏。[不兼容库](../tests/openswiftui/Incompatible.cpp)提供完整符号和 ABI 1，实测加载层拒绝创建并输出预期 2、实际 1，进程正常退出。旧页面 SDK 的 CLI 诊断通过。
@@ -472,7 +474,8 @@
 
 - `npm.cmd test`、兼容性探针、HAR 构建、完整包打包、离线安装、`setup`、`doctor`、QuickStart 和 NativeHost 的 openswiftui 无签名 HAP 校验通过。原始样例仍为 22/34，未上调未验证的 API 等级。默认视图离屏点击从 Hello World 变为 Welcome。
 - `tests/tooling.ps1` 的 15 个构建及诊断步骤通过。包含两种模板、新建和接入、缓存与错误修复，以及从公开版 0.1.0-preview.1 升级的预览、应用、重复应用、HAR 替换、源码和构建配置哈希检查。页面模板 Debug 首次构建 11.647 s，仅改 ArkTS 后 7.834 s。
-- 跨仓文档提交 `codelably/hcompass-docs@f38479a`，涉及 SwiftNode 指南、兼容性示例和版本升级。示例与测试文件核对一致，`npm run docs:check` 通过，检查 199 个页面。发布前仍需检查线上导航、下载、恢复流程及版本信息。首页保留当前公开版。
+- 跨仓文档提交 `codelably/hcompass-docs@f38479a` 和 `082501b`，涉及 SwiftNode 指南、兼容性示例、升级、安装与文章版本标签。示例与测试文件核对一致，`npm run docs:check` 通过，发布构建检查 198 个页面。专区 8 页和 Kits 入口均已检查标题标签与正文。
+- 更新内嵌说明后重新构建 HAR 和完整 CLI，核对校验清单，离线安装后运行 `setup`、`init`、`doctor` 和 Swift 编译，复核 QuickStart 无签名 HAP。核对独立 HAR、CLI 内置 HAR 和新工程中的 HAR 摘要一致。跨版本回退及线上站点需单独复查。
 
 <a id="record"></a>
 

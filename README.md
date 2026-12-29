@@ -2,7 +2,7 @@
 
 用 Swift 写鸿蒙界面。把 `SwiftNode()` 放进现有 ArkUI 布局，编辑 `Index.swift`，然后在 DevEco Studio 点击「运行」。页面路由、签名和系统能力继续由鸿蒙工程管理。
 
-**[0.1.0-preview.1 开发者预览](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
+**[0.2.0-preview.1 开发者预览](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
 
 OH-SwiftUI 是 HCompass Kits 收录的独立项目。这个仓库统一维护 `@codelably/oh-swift-ui` HAR、`@codelably/oh-swift-ui-cli`、Swift 运行时和工具链，版本独立于 HCompass Framework。
 
@@ -13,21 +13,29 @@ OH-SwiftUI 是 HCompass Kits 收录的独立项目。这个仓库统一维护 `@
 ### 在线安装
 
 ```powershell
-npm.cmd install -g --ignore-scripts "https://github.com/codelably/OH-SwiftUI/releases/download/v0.1.0-preview.1/codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz"
+$releases = Invoke-RestMethod 'https://api.github.com/repos/codelably/OH-SwiftUI/releases'
+$cli = $releases.assets | Where-Object { $_.name -like 'codelably-oh-swift-ui-cli-*.tgz' } | Select-Object -First 1
+if (!$cli) { throw '未找到安装包，请使用离线安装' }
+npm.cmd install -g --ignore-scripts $cli.browser_download_url
 oh-swift-ui setup
 ```
 
 ### 离线安装
 
-从 [GitHub 预览版](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) 下载[完整 CLI 安装包](https://github.com/codelably/OH-SwiftUI/releases/download/v0.1.0-preview.1/codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz) 和 [SHA256SUMS.txt](https://github.com/codelably/OH-SwiftUI/releases/download/v0.1.0-preview.1/SHA256SUMS.txt)。在下载目录执行第一行并与清单中同名文件的摘要核对，一致后再安装。
+从 [GitHub 预览版](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) 下载[完整 CLI 安装包](https://github.com/codelably/OH-SwiftUI/releases/download/v0.2.0-preview.1/codelably-oh-swift-ui-cli-0.2.0-preview.1.tgz) 和 [SHA256SUMS.txt](https://github.com/codelably/OH-SwiftUI/releases/download/v0.2.0-preview.1/SHA256SUMS.txt)。将两个文件放到同一目录，在该目录执行以下命令，校验通过后再安装。
 
 ```powershell
-Get-FileHash .\codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz -Algorithm SHA256
-npm.cmd install -g --offline --ignore-scripts .\codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz
+$entry = Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '  codelably-oh-swift-ui-cli-.*\.tgz$' }
+if (@($entry).Count -ne 1) { throw '请检查校验清单' }
+$expected, $file = $entry -split '  ', 2
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $expected) {
+    throw '安装包校验失败，请重新下载'
+}
+npm.cmd install -g --offline --ignore-scripts ".\$file"
 oh-swift-ui setup
 ```
 
-完整安装包包含 Windows Swift 编译器、ARM64 运行库、页面 SDK 和配套 HAR。每台开发机运行一次 `setup` 即可。单独下载 HAR 无法编译 Swift 源码。此版本通过 GitHub Releases 分发，尚未发布到 npm 或 OHPM。
+完整安装包包含 Windows Swift 编译器、ARM64 运行库、页面 SDK 和配套 HAR。首次安装和更新 CLI 后都请运行 `setup`。单独下载 HAR 无法编译 Swift 源码。此版本通过 GitHub Releases 分发，尚未发布到 npm 或 OHPM。
 
 ## 2. 接入应用
 
@@ -143,22 +151,22 @@ Column({ space: 12 }) {
 | 导入 HAR 时报错 | 在应用根目录运行 `ohpm install --all` 并重新同步工程。团队协作时提交模块的 `oh-swift-ui/` 及其中的 HAR，保留自动生成的本机配置忽略规则 |
 | 找不到自定义视图 | 检查 `name`、文件名和 Swift 类型名的大小写。查看构建日志中首条带 `.swift` 行列号的错误 |
 | 工程已有 CMake | 当前自动接入支持标准 `hapTasks`、单个 `default` 生产目标和静态配置。检测到已有原生构建时会停止，请先在独立模块试用 |
-| 从旧版升级 | 安装新版 CLI，执行 `oh-swift-ui setup`。用 `oh-swift-ui upgrade entry` 预览，再加 `--apply` 写入。使用旧 HAR 的页面请把导入和调用中的 `SwiftPage` 改为 `SwiftNode` |
+| 从旧版升级 | 安装新版 CLI，执行 `oh-swift-ui setup`。用 `oh-swift-ui upgrade entry` 预览，再加 `--apply` 写入。同步工程并重新编译 Swift 源码，避免旧的 `libanswer.so` 与新 HAR 混用 |
 
 ## 支持范围
 
-`Text`、`Button`、`@State`、`VStack`、`HStack`、`frame`、文字点击与换行已有真机验证。当前 `Text` 和 `Button` 使用鸿蒙绘制实现。输入、滚动列表与导航建议继续使用 ArkUI。更多示例见 [QuickStart](examples/QuickStart)。
+`Text`、`Button`、`@State`、`VStack`、`HStack`、`ZStack`、`Spacer`、`padding`、`frame`、文字点击与换行已有真机示例。改变同一个 `SwiftNode` 的尺寸会保留状态并更新点击区域。主队列异步修改状态也会触发刷新。[试用嵌套布局示例](https://hcompass.codelably.com/oh-swift-ui/compatibility/#窗口宽度与点击区域)。当前 `Text` 和 `Button` 使用鸿蒙绘制实现。输入、滚动列表与导航建议继续使用 ArkUI。更多示例见 [QuickStart](examples/QuickStart)。
 
 ## 演进路线
 
 <!-- 每次发布时同步更新当前版本与链接、所在阶段、已交付能力、下一目标及表中进度，并核对页首、安装命令和支持范围。 -->
-**当前版本 [v0.1.0-preview.1](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) · 开发者预览已发布**
+**当前版本 [v0.2.0-preview.1](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) · 第一阶段进行中**
 
-已支持通过 CLI 接入工程，用 `SwiftNode` 挂载多个独立视图。下一版 [v0.2.0-preview.1](docs/VERSION-PLAN.md#runtime) 将进入第一阶段，优先完善嵌套布局、状态刷新和绘制。
+已支持嵌套布局、尺寸变化后的点击定位和主队列异步刷新。下一版将完善[图文、基础控件与修饰符](docs/VERSION-PLAN.md#basic-controls)。
 
 | 阶段 | 目标版本 | 开发者将能做什么 | 进度 |
 | --- | --- | --- | --- |
-| 一 · 基础 UI 与运行时 | v0.2.x | 用 Swift 编写列表、表单和多页面流程，与 ArkTS 双向传递数据和事件 | 下一阶段 |
+| 一 · 基础 UI 与运行时 | v0.2.x | 用 Swift 编写列表、表单和多页面流程，与 ArkTS 双向传递数据和事件 | 进行中 |
 | 二 · SwiftUI 兼容性 | v0.3.x | 迁移使用共享状态、异步数据、网格和多标签导航的页面 | 计划中 |
 | 三 · 动画、手势与图形 | v0.4.x | 实现交互动画、组合手势、自定义布局与绘图 | 计划中 |
 | 四 · 鸿蒙集成与性能 | v0.5.x ～ v0.9.x | 适配多窗口、无障碍和系统服务，优化长列表、构建与调试体验 | 计划中 |
