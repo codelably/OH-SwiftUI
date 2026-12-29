@@ -1,6 +1,6 @@
 {
   "name": "@codelably/oh-swift-ui",
-  "version": "0.1.0-preview.1",
+  "version": "0.2.0-preview.1",
   "description": "OH-SwiftUI 的 ArkUI 页面宿主与 Native Drawing 渲染后端。",
   "main": "Index.ets",
   "author": { "name": "codelably", "url": "https://github.com/codelably" },

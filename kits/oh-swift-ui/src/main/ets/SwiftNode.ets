@@ -25,7 +25,9 @@ export struct SwiftNode {
       this.mounted = true;
       this.error = '';
     } catch (error) {
-      this.error = 'SwiftNode ' + this.name + ' 加载失败，请检查视图名称和 Swift 构建日志';
+      const detail = (error as Error).message;
+      this.error = 'SwiftNode ' + this.name + ' 加载失败，' +
+        (detail?.includes('ABI mismatch') ? detail : '请检查视图名称和 Swift 构建日志');
     }
   }
 

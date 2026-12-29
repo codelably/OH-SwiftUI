@@ -5,6 +5,7 @@
 #include <string>
 #ifdef OH_SWIFT_PAGE
 #include <EGL/egl.h>
+#include <chrono>
 #endif
 #ifdef OH_OPEN_SWIFTUI
 #include <vector>
@@ -14,6 +15,7 @@ struct Fill {
     std::string label;
     bool isButton;
     int lineLimit;
+    uint32_t identity = 0;
 };
 #endif
 
@@ -40,6 +42,13 @@ public:
 #endif
     void *owner = nullptr;
     Snapshot state;
+#ifdef OH_SWIFT_PAGE
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point started = Clock::now(), invalidated{};
+    uint64_t mountID = 0, layoutNS = 0, transferNS = 0;
+    int32_t live = 0;
+    bool first = true;
+#endif
     float width = 0, height = 0;
 
 private:

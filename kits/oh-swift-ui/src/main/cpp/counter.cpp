@@ -7,6 +7,9 @@
 #include <hilog/log.h>
 #include <memory>
 #include <cmath>
+#ifdef OH_SWIFT_PAGE
+#include "page_queue.h"
+#endif
 
 #ifdef OH_OPEN_SWIFTUI
 #include "counter_frame.h"
@@ -29,6 +32,9 @@ class CounterHost {
     ArkUI_NodeContentHandle content = nullptr;
     void *page = nullptr;
     CounterSurface display;
+#ifdef OH_SWIFT_PAGE
+    PageWake wake;
+#endif
 
     bool text(ArkUI_NodeHandle node, ArkUI_NodeAttributeType key, const char *value)
     {
@@ -89,6 +95,17 @@ class CounterHost {
     {
 #ifdef OH_OPEN_SWIFTUI
         Snapshot next{};
+#ifdef OH_SWIFT_PAGE
+        auto start = CounterSurface::Clock::now();
+        next.version = oh_page_read(page, &next, [](void *context, uint32_t identity, int role,
+                int pressed, float x, float y, float w, float h, uint32_t color, const char *label, int lines) {
+            auto &snapshot = *static_cast<Snapshot *>(context);
+            if (pressed) snapshot.pressedIndex = static_cast<int>(snapshot.fills.size());
+            snapshot.fills.push_back({x, y, w, h, color, label, role == Action, lines, identity});
+        }, &display.layoutNS, &display.live);
+        display.transferNS = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            CounterSurface::Clock::now() - start).count();
+#else
         oh_counter_frame(page, &next, [](void *context, int64_t version, int role, int pressed,
                                          int index, float x, float y, float w, float h, uint32_t color,
                                          const char *label, int lineLimit) {
@@ -105,6 +122,7 @@ class CounterHost {
             return;
         }
         if (title && next.title != display.state.title) text(title, NODE_TEXT_CONTENT, next.title.c_str());
+#endif
         if (next.version != display.state.version || next.pressedIndex != display.state.pressedIndex) {
             display.state = std::move(next);
             display.requestFrame();
@@ -125,11 +143,28 @@ class CounterHost {
     }
 
 public:
-    bool mount(ArkUI_NodeContentHandle slot, bool reference, float density, const char *name)
+    bool mount(napi_env env, ArkUI_NodeContentHandle slot, bool reference, float density, const char *name)
     {
 #ifdef OH_OPEN_SWIFTUI
 #ifdef OH_SWIFT_PAGE
         page = oh_swift_node_create(name);
+        if (!page) return false;
+        uv_loop_t *loop = nullptr;
+        if (napi_get_uv_event_loop(env, &loop) != napi_ok ||
+            !wake.bind(loop, this, [](uv_async_t *event) {
+                auto self = static_cast<CounterHost *>(event->data);
+                if (!self) return;
+                oh_page_flush(self->page);
+                self->refresh();
+            })) {
+            OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHSwiftUI", "Cannot attach Swift main queue to ArkUI loop");
+            return false;
+        }
+        display.mountID = oh_page_observe(page, this, [](void *context) {
+            auto host = static_cast<CounterHost *>(context);
+            host->display.invalidated = CounterSurface::Clock::now();
+            host->wake.signal();
+        });
 #else
         page = oh_counter_create(reference);
 #endif
@@ -183,6 +218,9 @@ public:
 
     ~CounterHost()
     {
+#ifdef OH_SWIFT_PAGE
+        wake.close();
+#endif
         if (content) OH_ArkUI_NodeContent_SetUserData(content, nullptr);
         display.detach();
         if (view) {
@@ -244,8 +282,18 @@ napi_value MountCounter(napi_env env, napi_callback_info info)
     std::string name = "Index";
     auto slot = getSlot(env, info, &reference, &density, &name);
     if (!slot) return nullptr;
+#ifdef OH_SWIFT_PAGE
+    const auto abi = oh_page_abi();
+    if (abi != OH_PAGE_ABI) {
+        const auto message = "libanswer.so ABI mismatch, expected " + std::to_string(OH_PAGE_ABI) +
+            ", actual " + std::to_string(abi) + ". Run oh-swift-ui setup and upgrade the module.";
+        OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHSwiftUI", "%{public}s", message.c_str());
+        napi_throw_error(env, "OH_SWIFT_ABI", message.c_str());
+        return nullptr;
+    }
+#endif
     auto host = std::make_unique<CounterHost>();
-    if (OH_ArkUI_NodeContent_GetUserData(slot) || !host->mount(slot, reference, static_cast<float>(density), name.c_str())) {
+    if (OH_ArkUI_NodeContent_GetUserData(slot) || !host->mount(env, slot, reference, static_cast<float>(density), name.c_str())) {
         napi_throw_error(env, nullptr, "Cannot mount Swift content");
         return nullptr;
     }

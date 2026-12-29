@@ -11,10 +11,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $lock = Get-Content "$root/toolchain/swift-ohos.json" -Raw | ConvertFrom-Json
 if (!$PageSDK) { $PageSDK = "$root/.ohswiftui-local/$($lock.version)/page-sdk" }
-if (!$Previous) { $Previous = "$root/.ohswiftui-local/ohswiftui-cli-0.1.0-dev.1.tgz" }
+if (!$Previous) { $Previous = "$root/dist/codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz" }
 if (!(Test-Path "$PageSDK/page.json")) { throw 'Provide -PageSDK or run node toolchain/openswiftui/core.cjs sdk' }
-if ((Get-FileHash -LiteralPath $Previous).Hash -ne 'C4D59D2059E8E681425031CD31C9D0DC8E7C1FD0661B2353678553C6054BDFE6') {
-    throw 'Expected the archived dev.1 package'
+$previousHash = (Get-FileHash -LiteralPath $Previous).Hash
+$dev = $previousHash -eq 'C4D59D2059E8E681425031CD31C9D0DC8E7C1FD0661B2353678553C6054BDFE6'
+if (!$dev -and $previousHash -ne '4B622FE2D7AD741873652C34DADB9DABC9690E5DCAF23E31ED837DE2B5A4C265') {
+    throw 'Expected the published 0.1.0-preview.1 or archived dev.1 package'
 }
 $Previous = (Resolve-Path $Previous).Path
 $PageSDK = (Resolve-Path $PageSDK).Path
@@ -89,17 +91,30 @@ try {
     if ($LASTEXITCODE) { throw 'Page SDK diagnostic failed' }
     New-Item -ItemType Directory -Path "$work/previous" | Out-Null
     tar -xf $Previous -C "$work/previous"
-    if ($LASTEXITCODE) { throw 'Cannot extract dev.1' }
+    if ($LASTEXITCODE) { throw 'Cannot extract previous CLI' }
     $legacy = "$projects/Legacy"
-    node "$work/previous/package/tools/ohswiftui.cjs" init $legacy --bundle com.example.legacy | Out-Null
-    if ($LASTEXITCODE) { throw 'Cannot create a dev.1 app' }
-    $owned = @('swift/Answer.swift','swift/Counter.swift','ets/pages/SwiftPanel.ets') | ForEach-Object {
+    $priorCLI = if ($dev) { 'tools/ohswiftui.cjs' } else { 'cli/oh-swift-ui.cjs' }
+    node "$work/previous/package/$priorCLI" init $legacy --bundle com.example.legacy | Out-Null
+    if ($LASTEXITCODE) { throw 'Cannot create app using previous CLI' }
+    $edits = if ($dev) { 'swift/Answer.swift','swift/Counter.swift','ets/pages/SwiftPanel.ets' }
+             else { 'swift/Index.swift','ets/pages/Index.ets' }
+    $owned = $edits | ForEach-Object {
         $file = "$legacy/entry/src/main/$_"
         Add-Content $file '// user edit'
         Get-FileHash $file
     }
+    $owned = @($owned) + (Get-FileHash "$legacy/build-profile.json5")
+    $oldHar = "$legacy/entry/oh-swift-ui/oh-swift-ui.har"
+    & $bin upgrade "$legacy/entry" | Out-Null
+    if ($LASTEXITCODE) { throw 'Upgrade preview failed' }
+    if (!$dev -and (Get-FileHash $oldHar).Hash -ne (Get-FileHash "$work/previous/package/dist/oh-swift-ui-0.1.0-preview.1.har").Hash) {
+        throw 'Upgrade preview changed HAR'
+    }
     & $bin upgrade "$legacy/entry" --apply | Out-Null
-    if ($LASTEXITCODE) { throw 'dev.1 upgrade failed' }
+    if ($LASTEXITCODE) { throw 'Upgrade failed' }
+    if (!$dev -and (Get-FileHash $oldHar).Hash -ne (Get-FileHash $har).Hash) { throw 'Stale HAR' }
+    $again = & $bin upgrade "$legacy/entry" --apply
+    if ($LASTEXITCODE -or !($again -match '当前版本')) { throw 'Upgrade is not idempotent' }
     foreach ($item in $owned) {
         if ((Get-FileHash $item.Path).Hash -ne $item.Hash) { throw "Lost user change $($item.Path)" }
     }
@@ -173,7 +188,7 @@ try {
             }
         }
     }
-    Write-Host 'PASS Kit HAR, offline CLI, dev.1 upgrade, both templates, incremental builds, diagnostics and repair'
+    Write-Host "PASS Kit HAR, offline CLI, upgrade from $(Split-Path -Leaf $Previous), both templates, incremental builds, diagnostics and repair"
 } finally {
     Pop-Location
     $env:OHSWIFT_HOME = $oldHome

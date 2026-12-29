@@ -54,13 +54,14 @@ function framework(kind, editable, har, legacy, archive, oldPage) {
     const types = 'src/main/cpp/types/' + lib + '/';
     files[types + 'index.d.ts'] = page ? asset(host + 'cpp/types/liboh_swift_ui/index.d.ts') : template('index.d.ts');
     files[types + 'oh-package.json5'] = json({ name: lib + '.so', version: '0.1.0', types: './index.d.ts' });
-    for (const name of ['bridge.cpp','counter.h','counter.cpp','counter_surface.h','counter_surface.cpp']) {
+    for (const name of ['bridge.cpp','counter.h','counter.cpp','counter_surface.h','counter_surface.cpp','page_paint.h']) {
       files[cpp + name] = asset(host + 'cpp/' + name);
     }
     if (page) {
       files['src/main/ets/pages/SwiftNode.ets'] = asset(host + 'ets/SwiftNode.ets').replace('liboh_swift_ui', lib);
       if (oldPage) files['src/main/ets/pages/SwiftPage.ets'] = "export { SwiftNode as SwiftPage } from './SwiftNode';\n";
       files[cpp + 'counter_frame.h'] = asset(host + 'cpp/counter_frame.h');
+      files[cpp + 'page_queue.h'] = asset(host + 'cpp/page_queue.h');
     }
   }
   if (page) {

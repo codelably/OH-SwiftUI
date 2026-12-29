@@ -11,6 +11,8 @@ function loadPageSDK(dir, lock, revision) {
       meta.revision !== revision) {
     throw Error('OpenSwiftUI 页面 SDK 版本不匹配');
   }
+  if (meta.pageABI !== 2) throw Error('页面 SDK ABI 不匹配，预期 2，实际 ' +
+    (meta.pageABI ?? '未声明') + '。请安装配套 CLI 并执行 oh-swift-ui setup');
   if (!meta.runtime.includes('libswiftCore.so') || !meta.objects.includes('OpenSwiftUICore.o') ||
       meta.runtime.some(name => !/^lib\w+\.so$/.test(name)) ||
       meta.objects.some(name => !/^(?:(?:scan|native)\/)?[\w.+-]+\.o$/.test(name)) ||

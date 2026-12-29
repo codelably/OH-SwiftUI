@@ -11,12 +11,17 @@ struct Runtime {
         return handle ? reinterpret_cast<F>(dlsym(handle, name)) : nullptr;
     }
     const decltype(&oh_swift_node_create) create = symbol<decltype(create)>("oh_swift_node_create");
+    const decltype(&oh_page_abi) abi = symbol<decltype(abi)>("oh_page_abi");
+    const decltype(&oh_page_observe) observe = symbol<decltype(observe)>("oh_page_observe");
+    const decltype(&oh_page_flush) flush = symbol<decltype(flush)>("oh_page_flush");
+    const decltype(&oh_page_read) read = symbol<decltype(read)>("oh_page_read");
     const decltype(&oh_counter_destroy) destroy = symbol<decltype(destroy)>("oh_counter_destroy");
     const decltype(&oh_counter_click) click = symbol<decltype(click)>("oh_counter_click");
     const decltype(&oh_counter_resize) resize = symbol<decltype(resize)>("oh_counter_resize");
     const decltype(&oh_counter_touch) touch = symbol<decltype(touch)>("oh_counter_touch");
     const decltype(&oh_counter_frame) frame = symbol<decltype(frame)>("oh_counter_frame");
-    bool ready() const { return create && destroy && click && resize && touch && frame; }
+    bool ready() const { return create && destroy && click && resize && touch && frame &&
+                                observe && flush && read && abi && abi() == OH_PAGE_ABI; }
 };
 const Runtime &runtime() {
     static const Runtime api;
@@ -24,9 +29,19 @@ const Runtime &runtime() {
 }
 }
 
+uint32_t oh_page_abi() { return runtime().abi ? runtime().abi() : 0; }
+uint64_t oh_page_observe(void *page, void *ctx, void (*wake)(void *)) {
+    return runtime().observe(page, ctx, wake);
+}
+void oh_page_flush(void *page) { runtime().flush(page); }
+int64_t oh_page_read(void *page, void *ctx, Paint paint, uint64_t *layoutNS, int32_t *live) {
+    return runtime().read(page, ctx, paint, layoutNS, live);
+}
 void *oh_swift_node_create(const char *name) {
     if (!runtime().ready()) {
-        OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHSwiftUI", "Missing page runtime or incompatible Swift page ABI");
+        OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHSwiftUI",
+            "libanswer.so missing symbols or ABI mismatch: expected %{public}u, actual %{public}u. Run setup and upgrade your module.",
+            OH_PAGE_ABI, oh_page_abi());
         return nullptr;
     }
     return runtime().create(name);

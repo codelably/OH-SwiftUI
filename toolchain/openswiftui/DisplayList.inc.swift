@@ -33,6 +33,8 @@ package struct OHFill {
     package var frame: CGRect
     package var argb: UInt32
     package var control: OHControl? = nil
+    // DisplayList identity is scoped to the mounted graph. Zero denotes anonymous paint.
+    package var identity: UInt32 = 0
 }
 extension DisplayList {
     package func ohFills() -> [OHFill] {
@@ -40,8 +42,8 @@ extension DisplayList {
             UInt32((min(1, max(0, value)) * 255).rounded())
         }
         return stdoutRenderCommands().compactMap { command in
-            if case let .ohControl(frame, control) = command {
-                return OHFill(frame: frame, argb: control.background, control: control)
+            if case let .ohControl(frame, control, identity) = command {
+                return OHFill(frame: frame, argb: control.background, control: control, identity: identity)
             }
             guard case let .fill(frame, c) = command else { return nil }
             let color = (channel(c.opacity) << 24) | (channel(c.red) << 16)

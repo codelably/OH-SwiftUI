@@ -103,6 +103,8 @@ const badSDK = path.join(work, 'bad-sdk');
 fs.mkdirSync(badSDK);
 write(path.join(badSDK, 'page.json'), '{}');
 assert.throws(() => pageDriver.loadPageSDK(badSDK, {}, 'unknown'), /版本不匹配/);
+write(path.join(badSDK, 'page.json'), JSON.stringify({schema: 1, revision: 'test', pageABI: 1}));
+assert.throws(() => pageDriver.loadPageSDK(badSDK, {}, 'test'), /ABI 不匹配，预期 2，实际 1/);
 const extraModule = path.join(extra, 'entry');
 const options = ['--template', 'openswiftui'];
 run(false, 'init', ui, '--bundle', bundle, '--template', 'unknown');

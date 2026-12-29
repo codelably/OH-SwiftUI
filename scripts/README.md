@@ -62,7 +62,13 @@ node tests/verify-hap.cjs
 - `build-kit.ps1` 在临时 Stage 工程中构建 Release HAR。`pack.ps1` 将配套的 HAR、Swift 编译器和页面 SDK 打入离线安装包。产物位于 `dist/`。单独执行 `npm pack` 仅生成精简包。
 - `build.ps1` 默认构建 QuickStart。首次运行通过 `cli/oh-swift-ui.cjs init` 准备 CLI 托管文件，后续通过 `upgrade` 校验和同步。开发机签名保存在被 Git 忽略的 `examples/QuickStart/build-profile.json5` 中。改动 HAR 源码后先执行 `build-kit.ps1` 刷新本地归档。
 - 旧的多产品和原生桥接回归使用 [NativeHost](../tests/NativeHost/README.md)，例如 `.\scripts\build.ps1 -NativeHost -Product openswiftui -Unsigned`。
-- 完整的无签名集成测试运行 `.\tests\tooling.ps1`，另需通过 `OHSWIFT_PREVIOUS_CLI` 提供历史 dev.1 安装包。其他参数见 [CI 配置](../.github/workflows/swift-stage.yml)。
+- 完整无签名集成测试运行 `.\tests\tooling.ps1`。将 [v0.1.0-preview.1 完整 CLI](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) 保存到 `dist/`，或通过 `OHSWIFT_PREVIOUS_CLI` 指定归档。历史 dev.1 测试仍可通过该变量选择。其他参数见 [CI 配置](../.github/workflows/swift-stage.yml)。此测试会重建 HAR，生成最终离线包时请在测试后执行 `.\scripts\pack.ps1`。
+
+## 在开鸿 ARM64 测试设备上验证布局
+
+完成页面 SDK 和 HAR 的构建后运行 `hdc list targets`，将目标设备标识传给 `.\tests\layout-device.ps1 -Device <设备标识> -Runs 10`。脚本使用本机 CLI 创建独立工程，交叉编译 [Swift 样例](../tests/fixtures/layout) 和 [C++ 测试程序](../tests/openswiftui/LayoutProbe.cpp)，在设备临时目录中验证布局、触摸、异步刷新、卸载及 ABI 拒载，结束时清理设备文件。日志留在脚本输出的本机工程目录。默认执行一轮，设备需要允许在 `/data/local/tmp` 下运行测试程序。
+
+离屏测试共用 HAR 加载层和 Native Drawing 绘制代码，不安装应用。验证上屏时可用 DevEco Studio 打开生成的工程，配置测试签名并运行。按[本版验收记录](../docs/VERSION-PLAN.md#layout-results)切换宽度、操作按钮，用 `hdc shell hilog -x -T OHSwiftUI,OHViewGraph` 检查对应进程的提交记录。每次重建 HAR 或更新页面 SDK 后，先同步 CLI 和工程依赖再比较结果。
 
 ## 版本管理
 

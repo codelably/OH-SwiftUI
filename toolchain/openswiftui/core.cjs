@@ -216,12 +216,32 @@ function adapt() {
             'print(options.outputFormatter.format(list, version: version))',
             'if let consumer = (host as? OHDisplayHost)?.onFrame { consumer(list.ohFills(), Int64(version.value)) } else { print(options.outputFormatter.format(list, version: version)) }');
       }
+      // Preserve graph identity through flattening. The array position is only a paint order.
+      s = s.replace('case ohControl(CGRect, OHControl)', 'case ohControl(CGRect, OHControl, UInt32)')
+          .replace('.ohControl(_, control):', '.ohControl(_, control, _):')
+          .replace('content: content,\n                frame:', 'content: content, identity: item.identity.value,\n                frame:')
+          .replace('content: DisplayList.Content,\n        frame:', 'content: DisplayList.Content, identity: UInt32,\n        frame:')
+          .replace('.ohControl(frame, control))', '.ohControl(frame, control, identity))');
+      // A removed conditional child can survive one graph pass inside a zero-opacity
+      // effect. It must contribute neither pixels nor a hit target.
+      s = s.replace('case let .platformView(control as OHControl):',
+                    'case let .platformView(control as OHControl) where opacity > 0:');
+      if (!s.includes('identity: item.identity.value') || !s.includes('OHControl) where opacity > 0:'))
+        throw Error('Unsupported display list visitor');
       s += '\n' + read(path.join(__dirname, 'DisplayList.inc.swift')) + '\n';
     }
     if (file.endsWith('StdoutRendererHost.swift')) {
       // Preserve the graph and its State storage across surface changes.
       s = s.replace('package let options: _RendererConfiguration.StdoutOptions',
-                    'package var options: _RendererConfiguration.StdoutOptions');
+                    'package var options: _RendererConfiguration.StdoutOptions')
+          .replace('package func requestUpdate(after delay: Double) {}', [
+            'package var onInvalidate: (() -> Void)?',
+            '    package func beginTransaction() { onInvalidate?() }',
+            '    package func requestUpdate(after delay: Double) {',
+            '        if delay == 0 { onInvalidate?() }',
+            '    }'
+          ].join('\n'));
+      if (!s.includes('package var onInvalidate:')) throw Error('Unsupported renderer host');
     }
     if (file.endsWith('StdoutRendererHost.swift') && !s.includes('protocol OHDisplayHost')) {
       s = s.replace(
@@ -382,6 +402,12 @@ function stageRuntime(dest, includeApp = true) {
 // Export a relocatable page SDK. Neither the sample object nor its shared library
 // is part of the application link. The native objects must keep their link order.
 function sdk() {
+  const renderer = path.join(ui, 'Render/DisplayList');
+  if (!read(path.join(renderer, 'StdoutRendererHost.swift')).includes('package var onInvalidate:') ||
+      !read(path.join(renderer, 'DisplayListStdoutRenderer.swift')).includes('identity: item.identity.value') ||
+      ['StdoutRendererHost.swift','DisplayListStdoutRenderer.swift'].some(name =>
+        fs.statSync(path.join(renderer, name)).mtimeMs > fs.statSync('OpenSwiftUICore.o').mtimeMs))
+    throw Error('Rebuild the ABI 2 renderer before exporting the page SDK');
   const lock = require('../../toolchain/swift-ohos.json');
   const revision = read(path.join(__dirname, 'OpenSwiftUI.rev')).trim();
   const dest = path.join(root, '.ohswiftui-local', lock.version, 'page-sdk');
@@ -407,7 +433,7 @@ function sdk() {
     hashes[file] = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dest, file))).digest('hex');
   }
   write(path.join(dest, 'page.json'), JSON.stringify({
-    schema: 1, version: lock.version, target, revision, inc, uiFlags, objects, runtime, hashes
+    schema: 1, pageABI: 2, version: lock.version, target, revision, inc, uiFlags, objects, runtime, hashes
   }, null, 2));
   console.log('OpenSwiftUI SDK:', dest);
 }

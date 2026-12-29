@@ -1,5 +1,8 @@
 # 更新记录
 
+## 0.2.0-preview.1
+- 页面 ABI 更新至 2，支持按实例合并状态刷新、异步更新及尺寸变化后的重新布局。请使用同版本 CLI、页面 SDK 和 HAR。
+
 ## 0.1.0-preview.1
 - 首个 GitHub 开发者预览版，提供配套 CLI、ARM64 HAR 和 SHA-256 校验文件。
 - QuickStart 使用公开的 SwiftNode 接口。OH-SwiftUI 自有代码采用 MIT 许可。

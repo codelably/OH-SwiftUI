@@ -30,7 +30,7 @@ if (!nativeHost && !process.argv[3]) assert(page && metadata.har, 'QuickStart mu
 const usesOpenSwiftUI = product === 'openswiftui' || page;
 if (generated) {
   expected[legacy ? 'libohswiftui.so' : 'liboh_swift_ui.so'] = expected['libquickstart.so']
-    .filter(name => !metadata.har || name !== 'libanswer.so').concat(page ? ['libEGL.so'] : []);
+    .filter(name => !metadata.har || name !== 'libanswer.so').concat(page ? ['libEGL.so', 'libuv.so'] : []);
   delete expected['libquickstart.so'];
 }
 if (usesOpenSwiftUI) {
@@ -70,7 +70,8 @@ if (actual.length) {
     if (lib === 'libanswer.so') {
       const symbols = run(elf, ['--dyn-syms', '--wide', file]);
       for (const name of [...(page ? [] : ['ohswiftui_answer']), 'oh_counter_create', 'oh_counter_destroy',
-        'oh_counter_click', 'oh_counter_touch', ...(page ? ['oh_swift_node_create', 'oh_counter_frame', 'oh_counter_resize'] : usesOpenSwiftUI ?
+        'oh_counter_click', 'oh_counter_touch', ...(page ? ['oh_swift_node_create', 'oh_counter_frame', 'oh_counter_resize',
+          'oh_page_abi', 'oh_page_observe', 'oh_page_flush', 'oh_page_read'] : usesOpenSwiftUI ?
           ['oh_counter_frame', 'oh_counter_resize', 'oh_trails_create', 'oh_trails_update', 'oh_trails_destroy',
            'oh_settings_create', 'oh_settings_update', 'oh_settings_destroy'] :
           ['oh_counter_read'])]) {

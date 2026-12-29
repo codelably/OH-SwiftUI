@@ -1,6 +1,6 @@
 {
   "name": "@codelably/oh-swift-ui-cli",
-  "version": "0.1.0-preview.1",
+  "version": "0.2.0-preview.1",
   "private": true,
   "description": "Build Swift modules for HarmonyOS Stage applications",
   "engines": {
@@ -14,7 +14,7 @@
     "test": "node tests/tooling.cjs"
   },
   "files": [
-    "dist/oh-swift-ui-0.1.0-preview.1.har",
+    "dist/oh-swift-ui-0.2.0-preview.1.har",
     "cli/*.cjs",
     "cli/templates",
     "runtime/**/*.swift",
@@ -23,6 +23,8 @@
     "kits/oh-swift-ui/src/main/cpp/types/liboh_swift_ui/index.d.ts",
     "kits/oh-swift-ui/src/main/cpp/bridge.cpp",
     "kits/oh-swift-ui/src/main/cpp/counter_frame.h",
+    "kits/oh-swift-ui/src/main/cpp/page_queue.h",
+    "kits/oh-swift-ui/src/main/cpp/page_paint.h",
     "toolchain/swift-ohos.json",
     "kits/oh-swift-ui/src/main/cpp/counter.h",
     "kits/oh-swift-ui/src/main/cpp/counter.cpp",

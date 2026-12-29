@@ -158,7 +158,8 @@ function inspect(dir, env) {
     if (name === 'libanswer.so') {
       const symbols = run(env.elf, ['--dyn-syms', '--wide', file]);
       for (const name of ['oh_counter_create', 'oh_counter_destroy',
-        'oh_counter_click', 'oh_counter_touch', ...(env.page ? ['oh_swift_node_create', 'oh_counter_frame', 'oh_counter_resize'] :
+        'oh_counter_click', 'oh_counter_touch', ...(env.page ? ['oh_swift_node_create', 'oh_counter_frame', 'oh_counter_resize',
+          'oh_page_abi', 'oh_page_observe', 'oh_page_flush', 'oh_page_read'] :
           ['ohswiftui_answer', 'oh_counter_read'])]) {
         check(new RegExp('FUNC\\s+GLOBAL\\s+\\S+\\s+\\d+\\s+' + name + '\\b').test(symbols),
           '缺少 Swift 导出函数 ' + name + '，预编译模式请重新执行 stage-prebuilt');

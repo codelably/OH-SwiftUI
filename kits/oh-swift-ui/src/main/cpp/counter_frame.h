@@ -1,6 +1,15 @@
 #pragma once
 #include <cstdint>
 
+// v2: all calls and callbacks run on the UI thread. Each mount owns its graph;
+// leaf IDs are scoped to that graph, sequence numbers to a single frame stream.
+// Rectangles are logical vp. Touch inputs are fractions of the surface size.
+// Copy UTF-8 labels before returning. Wake only schedules work, never re-enters Swift.
+constexpr uint32_t OH_PAGE_ABI = 2;
+using Paint = void (*)(void *, uint32_t identity, int32_t role, int32_t pressed,
+                       float x, float y, float width, float height, uint32_t color,
+                       const char *label, int32_t lineLimit);
+
 // PageHost.swift lends label bytes for the duration of a frame callback.
 enum ControlRole : int32_t { Label = 0, NativeTitle = 1, Action = 2 };
 using EmitControl = void (*)(void *, int64_t version, int32_t role, int32_t pressed, int32_t index,
@@ -8,6 +17,10 @@ using EmitControl = void (*)(void *, int64_t version, int32_t role, int32_t pres
                             const char *label, int32_t lineLimit);
 extern "C" {
 #ifdef OH_SWIFT_PAGE
+uint32_t oh_page_abi();
+uint64_t oh_page_observe(void *, void *, void (*)(void *));
+void oh_page_flush(void *);
+int64_t oh_page_read(void *, void *, Paint, uint64_t *layoutNS, int32_t *live);
 void *oh_swift_node_create(const char *name);
 #endif
 void *oh_counter_create(int32_t reference);
