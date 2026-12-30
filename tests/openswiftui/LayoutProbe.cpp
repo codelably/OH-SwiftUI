@@ -26,6 +26,7 @@ struct Mount {
     Clock::time_point start = Clock::now();
     void *page;
     PageWake event;
+    PageResources resources;
     Snapshot state;
     uint64_t id = 0, layout = 0;
     int live = 0, wakes = 0, deliveries = 0;
@@ -44,23 +45,20 @@ struct Mount {
             auto m = static_cast<Mount *>(ctx);
             ++m->wakes;
             m->event.signal();
-        });
+        }, &resources, PageResources::measure);
     }
-    ~Mount() {
+    ~Mount() { close(); }
+    void close() {
+        if (!page) return;
         event.close();
         oh_counter_destroy(page);
+        page = nullptr;
+        resources.clear();
     }
     void read() {
         auto begin = Clock::now();
         state = {};
-        state.version = oh_page_read(
-            page, &state,
-            [](void *ptr, uint32_t identity, int role, int, float x, float y, float w, float h,
-               uint32_t color, const char *title, int lines) {
-                static_cast<Snapshot *>(ptr)->fills.push_back(
-                    {x, y, w, h, color, title, role == Action, lines, identity});
-            },
-            &layout, &live);
+        state.version = oh_page_read(page, &state, collectPaint, &layout, &live);
         transfer = us(begin);
     }
     void resize(float w, float h, bool log = true) {
@@ -91,7 +89,7 @@ struct Mount {
         }
         assert(deliveries > before);
     }
-    void draw(int scale, bool log = true) {
+    std::vector<uint32_t> draw(int scale, bool log = true, size_t expectedLines = 2) {
         int w = width * scale, h = height * scale;
         std::vector<uint32_t> pixels(w * h);
         OH_Drawing_Image_Info info{w, h, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
@@ -100,19 +98,84 @@ struct Mount {
         OH_Drawing_CanvasBind(canvas, bitmap);
         auto begin = Clock::now();
         OH_Drawing_CanvasClear(canvas, 0xffffffff);
-        auto result = paintSnapshot(canvas, state, scale);
+        auto result = paintSnapshot(canvas, state, scale, resources);
         if (state.fills.empty()) {
             for (auto pixel : pixels)
                 assert(pixel == 0xffffffff);
         } else
-            assert(result.second == 2);
+            assert(result.second == expectedLines);
         if (log)
             printf("density=%d elapsedUs=%lld layoutNs=%llu transferUs=%lld drawUs=%lld lines=%zu\n", scale,
                    us(start), (unsigned long long)layout, transfer, us(begin), result.second);
         OH_Drawing_CanvasDestroy(canvas);
         OH_Drawing_BitmapDestroy(bitmap);
+        return pixels;
     }
 };
+static void graphics(int scale) {
+    Mount shop("Shop"), pictures("PictureLab");
+    shop.resources.density = pictures.resources.density = scale;
+    shop.resize(240, 320);
+    pictures.resize(160, 260);
+    auto card = shop.draw(scale);
+    auto grid = pictures.draw(scale, true, 1);
+    const auto &s = shop.state.fills;
+    const auto &g = pictures.state.fills;
+    assert(s.size() == 10 && g.size() == 9);
+    auto rgb = [scale](const auto &data, int stride, int x, int y) {
+        auto value = data.at((y * scale * stride + x) * scale);
+        return ((value & 255) << 16) | (value & 0xff00) | ((value >> 16) & 255);
+    };
+    auto hasInk = [&](const auto &data, int stride, const Fill &f, int color = 0) {
+        for (int y = f.y; y < f.y + f.height; ++y)
+            for (int x = f.x; x < f.x + f.width; ++x) {
+                auto c = rgb(data, stride, x, y);
+                if (color == 1 ? (c >> 16) > (c & 255) + 80 :
+                    color == 2 ? (c & 255) > (c >> 16) + 80 : c != 0xffffff) return true;
+            }
+        return false;
+    };
+    auto pixel = [&](int i, int x, int y) { return rgb(grid, 160, g[i].x + x, g[i].y + y); };
+    assert(pixel(0,40,8) == 0xffffff && pixel(0,8,40) == 0xff0000 && pixel(0,40,40) == 0xff00);
+    assert(pixel(2,8,40) == 0xffffff && pixel(2,40,8) == 0xff0000 && pixel(2,40,40) == 0xff00);
+    assert(pixel(1,2,2) == 0xffffff && pixel(1,8,40) == 0xff00);
+    assert(pixel(3,1,1) == 0xffffff && pixel(3,40,8) == 0xff00);
+    auto mix = pixel(3,40,40);
+    assert(g[4].opacity == 0.5f && (mix >> 16) >= 120 && (mix >> 16) <= 135 && (mix & 0xff00) >= 0x7000);
+    assert(g[5].kind == OriginalImage && !pictures.resources.image("missing").pixels && hasInk(grid,160,g[5]));
+    assert(g[6].kind == Symbol && std::string(symbolGlyph(g[6].label)) == "?" && hasInk(grid,160,g[6]));
+    assert(g[7].size == 12 && g[8].size == 24 && g[8].width > 1.8 * g[7].width && g[8].height > g[7].height);
+    for (int i : {7, 8}) {
+        auto &f = g[i];
+        auto p = pictures.resources.paragraph(f.label.c_str(), f.size*scale, f.width*scale, 1, false, f.ink);
+        assert(fabs(OH_Drawing_TypographyGetHeight(p) - f.height*scale) <= 2 && hasInk(grid,160,f));
+        assert(fabs(OH_Drawing_TypographyGetMaxIntrinsicWidth(p) - f.width*scale) <= 2);
+    }
+    assert(s[0].kind == FillImage && rgb(card,240,s[0].x+1,s[0].y+1) == 0xffffff);
+    assert(s[1].size == 20 && s[1].bold && hasInk(card,240,s[1],1));
+    assert(s[2].kind == Symbol && std::string(symbolGlyph(s[2].label)) == "★" && hasInk(card,240,s[2],2));
+    auto &desc = s[3];
+    auto p = shop.resources.paragraph(desc.label.c_str(), desc.size*scale, desc.width*scale, 2, false, desc.ink);
+    assert(desc.lineLimit == 2 && OH_Drawing_TypographyDidExceedMaxLines(p) && hasInk(card,240,desc));
+    assert(s[4].kind == Line && s[4].height == 1 && hasInk(card,240,s[4]));
+    rect(s[5], s[6].x, s[6].y, 60, 24, scale);
+    rect(s[7], s[8].x-8, s[8].y-8, 76, 40, scale);
+    assert(rgb(card,240,s[6].x-4,s[6].y) == 0xffffff && rgb(card,240,s[8].x-4,s[8].y) != 0xffffff);
+    auto &r = shop.resources;
+    auto hits = r.paragraphHits, creates = r.paragraphCreates, images = r.imageHits;
+    assert(shop.draw(scale) == card);
+    assert(r.fontCreates == 1 && r.fontHits && r.imageCreates == 1 && r.imageHits > images);
+    assert(r.paragraphCreates == creates && r.paragraphHits > hits);
+    shop.tap(s[9].x + 80, s[9].y + 20);
+    shop.wait();
+    drain();
+    assert(shop.wakes == 1 && shop.state.fills.at(9).label == "加入购物车 1");
+    shop.draw(scale);
+    shop.close();
+    assert(!r.fonts && r.images.empty() && r.paragraphs.empty());
+    printf("PASS graphics density=%d creates/hits fonts=%u/%u paragraphs=%u/%u images=%u/%u released\n",
+           scale, r.fontCreates, r.fontHits, r.paragraphCreates, r.paragraphHits, r.imageCreates, r.imageHits);
+}
 int main(int argc, char **) {
     setbuf(stdout, nullptr);
     if (argc > 1) {
@@ -122,6 +185,7 @@ int main(int argc, char **) {
     }
     assert(oh_page_abi() == OH_PAGE_ABI);
     for (int scale : {1, 2}) {
+        graphics(scale);
         Mount a("LayoutLab");
         a.resize(240, 196, false);
         assert(a.live == 1);
@@ -144,7 +208,10 @@ int main(int argc, char **) {
             }
             order.resize(w, 196);
             assert(order.state.fills.size() == 2);
-            rect(order.state.fills[0], w / 2 - 54, 50, 92, 32, scale);
+            // Padding proposes a 92 x 32 box. The label now reports its measured glyph bounds.
+            const auto &outer = order.state.fills[0];
+            assert(outer.width > 0 && outer.width <= 92 && outer.height > 0 && outer.height <= 32);
+            rect(outer, w / 2 - 8 - outer.width / 2, 66 - outer.height / 2, outer.width, outer.height, scale);
             rect(order.state.fills[1], w / 2 - 54, 98, 108, 48, scale);
             const auto &f = a.state.fills;
             assert(f.size() == 5 && f[4].lineLimit == 2);
@@ -174,6 +241,9 @@ int main(int argc, char **) {
             b.wait();
             assert(b.state.fills[0].label == "Count " + std::to_string(i));
             b.draw(scale, false);
+            // Four stable labels and one changing counter. Retired titles
+            // must not build up, even when the frame includes a measure pass.
+            assert(b.resources.paragraphs.size() <= 10);
             latency.push_back(us(b.start));
         }
         std::sort(latency.begin(), latency.end());
@@ -192,6 +262,7 @@ int main(int argc, char **) {
             c.dump();
             assert(c.state.fills.empty());
             c.draw(scale);
+            assert(c.resources.paragraphs.empty());
             c.tap(width / 2, 98);
             drain();
             assert(c.wakes == 1);

@@ -159,7 +159,7 @@ function inspect(dir, env) {
       const symbols = run(env.elf, ['--dyn-syms', '--wide', file]);
       for (const name of ['oh_counter_create', 'oh_counter_destroy',
         'oh_counter_click', 'oh_counter_touch', ...(env.page ? ['oh_swift_node_create', 'oh_counter_frame', 'oh_counter_resize',
-          'oh_page_abi', 'oh_page_observe', 'oh_page_flush', 'oh_page_read'] :
+          'oh_page_asset', 'oh_page_abi', 'oh_page_observe', 'oh_page_flush', 'oh_page_read'] :
           ['ohswiftui_answer', 'oh_counter_read'])]) {
         check(new RegExp('FUNC\\s+GLOBAL\\s+\\S+\\s+\\d+\\s+' + name + '\\b').test(symbols),
           '缺少 Swift 导出函数 ' + name + '，预编译模式请重新执行 stage-prebuilt');
@@ -185,7 +185,8 @@ function compile(env, work, variant) {
       path.join(__dirname, 'framework/Controls.swift'), path.join(__dirname, 'framework/PageHost.swift'));
   }
   const manifest = path.join(work, 'manifest.json');
-  const inputs = [__filename, rt, ...sources, ...(env.page ? [require.resolve('./page.cjs')] : [])];
+  const images = env.page ? require('./page.cjs').imageFiles(swiftDir) : [];
+  const inputs = [__filename, rt, ...sources, ...images, ...(env.page ? [require.resolve('./page.cjs')] : [])];
   const key = digest(JSON.stringify([lock, env, variant, inputs.map(file => [file, hashFile(file)])]));
   if (fs.existsSync(manifest)) {
     const old = read(manifest);
@@ -198,7 +199,7 @@ function compile(env, work, variant) {
     }
   }
   console.log('Swift compile: ' + sources.map(file => path.basename(file)).join(', '));
-  if (env.page) require('./page.cjs').compilePage(run, env, lock, work, variant, sources);
+  if (env.page) require('./page.cjs').compilePage(run, env, lock, work, variant, sources, images);
   else compileStarter(env, work, variant, sources);
   const files = inspect(work, env);
   write(manifest, { key, target: lock.target, swift: lock.version, variant, ndk: env.ndk, files });

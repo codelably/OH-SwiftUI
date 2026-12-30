@@ -15,7 +15,7 @@ add_custom_target(oh_swift_ui_stage
 add_library(oh_swift_ui SHARED bridge.cpp counter.cpp counter_surface.cpp)
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/counter_frame.h")
   target_compile_definitions(oh_swift_ui PRIVATE OH_OPEN_SWIFTUI OH_SWIFT_PAGE)
-  target_link_libraries(oh_swift_ui PRIVATE libEGL.so libuv.so)
+  target_link_libraries(oh_swift_ui PRIVATE libEGL.so libuv.so libimage_source.so libpixelmap.so)
 endif()
 add_dependencies(oh_swift_ui oh_swift_ui_stage)
 target_compile_features(oh_swift_ui PRIVATE cxx_std_17)

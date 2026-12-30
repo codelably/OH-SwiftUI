@@ -62,13 +62,23 @@ node tests/verify-hap.cjs
 - `build-kit.ps1` 在临时 Stage 工程中构建 Release HAR。`pack.ps1` 将配套的 HAR、Swift 编译器和页面 SDK 打入离线安装包。产物位于 `dist/`。单独执行 `npm pack` 仅生成精简包。
 - `build.ps1` 默认构建 QuickStart。首次运行通过 `cli/oh-swift-ui.cjs init` 准备 CLI 托管文件，后续通过 `upgrade` 校验和同步。开发机签名保存在被 Git 忽略的 `examples/QuickStart/build-profile.json5` 中。改动 HAR 源码后先执行 `build-kit.ps1` 刷新本地归档。
 - 旧的多产品和原生桥接回归使用 [NativeHost](../tests/NativeHost/README.md)，例如 `.\scripts\build.ps1 -NativeHost -Product openswiftui -Unsigned`。
-- 完整无签名集成测试运行 `.\tests\tooling.ps1`。将 [上一预览版的完整 CLI](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.1.0-preview.1) 保存到 `dist/`，或通过 `OHSWIFT_PREVIOUS_CLI` 指定归档。历史 dev.1 测试仍可通过该变量选择。其他参数见 [CI 配置](../.github/workflows/swift-stage.yml)。此测试会重建 HAR，生成最终离线包时请在测试后执行 `.\scripts\pack.ps1`。
+- 完整无签名集成测试运行 `.\tests\tooling.ps1`。将 [上一预览版的完整 CLI](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) 保存到 `dist/`，或通过 `OHSWIFT_PREVIOUS_CLI` 指定归档。历史 dev.1 测试仍可通过该变量选择。其他参数见 [CI 配置](../.github/workflows/swift-stage.yml)。此测试会重建 HAR，生成最终离线包时请在测试后执行 `.\scripts\pack.ps1`。
 
-## 在OpenHarmony ARM64 测试设备上验证布局
+## 在 OpenHarmony ARM64 测试设备上验证布局
 
-完成页面 SDK 和 HAR 的构建后运行 `hdc list targets`，将目标设备标识传给 `.\tests\layout-device.ps1 -Device <设备标识> -Runs 10`。脚本使用本机 CLI 创建独立工程，交叉编译 [Swift 样例](../tests/fixtures/layout) 和 [C++ 测试程序](../tests/openswiftui/LayoutProbe.cpp)，在设备临时目录中验证布局、触摸、异步刷新、卸载及 ABI 拒载，结束时清理设备文件。日志留在脚本输出的本机工程目录。默认执行一轮，设备需要允许在 `/data/local/tmp` 下运行测试程序。
+完成页面 SDK 和 HAR 的构建后运行 `hdc list targets`，将目标设备标识传给 `.\tests\layout-device.ps1 -Device <设备标识> -Runs 10`。脚本使用本机 CLI 创建独立工程，交叉编译 [Swift 样例](../tests/fixtures/layout) 和 [C++ 测试程序](../tests/openswiftui/LayoutProbe.cpp)，生成横竖两张色带图，在设备临时目录中验证商品卡片、图文像素、缓存、布局、触摸、异步刷新、卸载及 ABI 拒载，结束时清理设备文件。日志留在脚本输出的本机工程目录。默认执行一轮，设备需要允许在 `/data/local/tmp` 下运行测试程序。
 
-离屏测试共用 HAR 加载层和 Native Drawing 绘制代码，不安装应用。验证上屏时可用 DevEco Studio 打开生成的工程，配置测试签名并运行。按[本版验收记录](../docs/VERSION-PLAN.md#layout-results)切换宽度、操作按钮，用 `hdc shell hilog -x -T OHSwiftUI,OHViewGraph` 检查对应进程的提交记录。每次重建 HAR 或更新页面 SDK 后，先同步 CLI 和工程依赖再比较结果。
+离屏测试共用 HAR 加载层和 Native Drawing 绘制代码，不安装应用。验证上屏时可用 DevEco Studio 打开生成的工程，配置测试签名并运行。点击 Shop 切换到商品卡片，点击购物车后应只增加一次计数。点击 Layout 返回后，按[布局验收记录](../docs/VERSION-PLAN.md#layout-results)切换宽度、操作按钮，用 `hdc shell hilog -x -T OHSwiftUI,OHViewGraph` 检查对应进程的提交记录。每次重建 HAR 或更新页面 SDK 后，先同步 CLI 和工程依赖再比较结果。
+
+### 对比布局和内存
+
+在同一台设备上交替运行两个构建。每个构建记录 10 次冷启动，在同一个新进程预热 5 次，再点击 Add 100 次。分别在预热前、预热后、每 20 次点击和结束 2 秒后执行 `hdc shell hidumper --mem <应用进程号>`，按时间顺序将完整输出追加到 `memory.log`。对照时保持应用前台、窗口宽度和采样时点一致。
+
+```powershell
+node tests/openswiftui/layout-metrics.cjs cold.log taps.log memory.log
+```
+
+可省略内存日志，或按采样顺序传入多个文件。脚本分别报告进程总 PSS、图形、原生堆和动态库的起始值、采样峰值及结束值。各项峰值可能出现在不同时间，不能直接相加。仅有 Total 行的历史记录只能比较总量。
 
 ## 版本管理
 

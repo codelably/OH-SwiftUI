@@ -6,6 +6,7 @@
 #ifdef OH_SWIFT_PAGE
 #include <EGL/egl.h>
 #include <chrono>
+#include "page_resources.h"
 #endif
 #ifdef OH_OPEN_SWIFTUI
 #include <vector>
@@ -16,6 +17,14 @@ struct Fill {
     bool isButton;
     int lineLimit;
     uint32_t identity = 0;
+#ifdef OH_SWIFT_PAGE
+    int kind = 0;
+    uint32_t ink = 0;
+    float size = 17;
+    bool bold = false;
+    float opacity = 1;
+    std::vector<float> clips;
+#endif
 };
 #endif
 
@@ -29,6 +38,17 @@ struct Snapshot {
     std::vector<Fill> fills;
 #endif
 };
+
+#ifdef OH_SWIFT_PAGE
+inline void collectPaint(void *context, uint32_t identity, int role, int pressed,
+        float x, float y, float w, float h, uint32_t color, const char *title, int lines,
+        int kind, uint32_t ink, float size, int bold, float opacity, int count, const float *clips) {
+    auto &snapshot = *static_cast<Snapshot *>(context);
+    if (pressed) snapshot.pressedIndex = static_cast<int>(snapshot.fills.size());
+    snapshot.fills.push_back({x,y,w,h,color,title,role == Action,lines,identity,kind,ink,size,bold != 0,opacity,{}});
+    if (count > 0) snapshot.fills.back().clips.assign(clips, clips + count * 5);
+}
+#endif
 
 class CounterSurface {
 public:
@@ -48,6 +68,7 @@ public:
     uint64_t mountID = 0, layoutNS = 0, transferNS = 0;
     int32_t live = 0;
     bool first = true;
+    PageResources resources;
 #endif
     float width = 0, height = 0;
 

@@ -7,4 +7,4 @@ add_library(oh_swift_ui SHARED bridge.cpp counter.cpp counter_surface.cpp page_r
 target_compile_features(oh_swift_ui PRIVATE cxx_std_17)
 target_compile_definitions(oh_swift_ui PRIVATE OH_OPEN_SWIFTUI OH_SWIFT_PAGE OH_SWIFT_HAR)
 set_target_properties(oh_swift_ui PROPERTIES CXX_VISIBILITY_PRESET hidden)
-target_link_libraries(oh_swift_ui PRIVATE libace_napi.z.so libace_ndk.z.so libnative_drawing.so libhilog_ndk.z.so libEGL.so libuv.so)
+target_link_libraries(oh_swift_ui PRIVATE libace_napi.z.so libace_ndk.z.so libnative_drawing.so libhilog_ndk.z.so libEGL.so libuv.so libimage_source.so libpixelmap.so)

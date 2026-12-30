@@ -2,8 +2,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const [, , coldFile, tapFile] = process.argv;
-assert(coldFile && tapFile, 'Usage: node tests/openswiftui/layout-metrics.cjs cold.log taps.log');
+const [, , coldFile, tapFile, ...memoryFiles] = process.argv;
+assert(coldFile && tapFile, 'Usage: node tests/openswiftui/layout-metrics.cjs cold.log taps.log [memory.log ...]');
 const read = file => fs.readFileSync(file, 'utf8').split(/\r?\n/);
 function records(lines) {
   return lines.filter(line => line.includes('OHSwiftUI: mount=')).map(line => {
@@ -25,6 +25,32 @@ function summarize(rows, keys) {
   }
   return result;
 }
+// Each hidumper --mem record starts with Pss Total in kB. Do not
+// confuse the heading, "Total Clean ...", with the numeric total.
+function memorySummary(files) {
+  const samples = [];
+  for (const file of files) {
+    let parts = {};
+    const before = samples.length;
+    for (const line of read(file)) {
+      const row = line.match(/^\s*(Graph|native heap|\.so|Total)\s+(\d+)\s/);
+      if (!row) continue;
+      parts[row[1]] = Number(row[2]);
+      if (row[1] === 'Total') {
+        samples.push(parts);
+        parts = {};
+      }
+    }
+    assert(samples.length > before, 'Missing PSS total in ' + file);
+  }
+  const result = { samples: samples.length };
+  for (const key of ['Total', 'Graph', 'native heap', '.so']) {
+    const values = samples.map(sample => sample[key]);
+    if (!values.every(Number.isFinite)) continue;
+    result[key] = { first: values[0], peak: Math.max(...values), last: values.at(-1) };
+  }
+  return result;
+}
 const cold = records(read(coldFile)).filter(r => r.firstUs >= 0);
 assert(cold.length >= 10 && cold.every(r => r.seq === 1), 'Missing cold launches');
 const log = read(tapFile);
@@ -36,6 +62,7 @@ assert(changes.length >= 105 && changes.every((r, i) => r.seq === i + 2 && r.mou
   'Expected consecutive Add updates in a single process after launch');
 const stages = ['layoutNs', 'transferNs', 'drawUs'];
 console.log(JSON.stringify({
+  ...(memoryFiles.length ? { pssKB: memorySummary(memoryFiles) } : {}),
   cold: summarize(cold, ['firstUs', ...stages]),
   afterFiveWarmups: summarize(changes.slice(5), ['updateUs', ...stages]),
 }, null, 2));

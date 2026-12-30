@@ -61,6 +61,7 @@ function framework(kind, editable, har, legacy, archive, oldPage) {
       files['src/main/ets/pages/SwiftNode.ets'] = asset(host + 'ets/SwiftNode.ets').replace('liboh_swift_ui', lib);
       if (oldPage) files['src/main/ets/pages/SwiftPage.ets'] = "export { SwiftNode as SwiftPage } from './SwiftNode';\n";
       files[cpp + 'counter_frame.h'] = asset(host + 'cpp/counter_frame.h');
+      files[cpp + 'page_resources.h'] = asset(host + 'cpp/page_resources.h');
       files[cpp + 'page_queue.h'] = asset(host + 'cpp/page_queue.h');
     }
   }

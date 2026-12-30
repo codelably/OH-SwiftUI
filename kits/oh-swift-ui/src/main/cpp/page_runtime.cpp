@@ -11,6 +11,7 @@ struct Runtime {
         return handle ? reinterpret_cast<F>(dlsym(handle, name)) : nullptr;
     }
     const decltype(&oh_swift_node_create) create = symbol<decltype(create)>("oh_swift_node_create");
+    const decltype(&oh_page_asset) asset = symbol<decltype(asset)>("oh_page_asset");
     const decltype(&oh_page_abi) abi = symbol<decltype(abi)>("oh_page_abi");
     const decltype(&oh_page_observe) observe = symbol<decltype(observe)>("oh_page_observe");
     const decltype(&oh_page_flush) flush = symbol<decltype(flush)>("oh_page_flush");
@@ -21,7 +22,7 @@ struct Runtime {
     const decltype(&oh_counter_touch) touch = symbol<decltype(touch)>("oh_counter_touch");
     const decltype(&oh_counter_frame) frame = symbol<decltype(frame)>("oh_counter_frame");
     bool ready() const { return create && destroy && click && resize && touch && frame &&
-                                observe && flush && read && abi && abi() == OH_PAGE_ABI; }
+                                asset && observe && flush && read && abi && abi() == OH_PAGE_ABI; }
 };
 const Runtime &runtime() {
     static const Runtime api;
@@ -30,9 +31,10 @@ const Runtime &runtime() {
 }
 
 uint32_t oh_page_abi() { return runtime().abi ? runtime().abi() : 0; }
-uint64_t oh_page_observe(void *page, void *ctx, void (*wake)(void *)) {
-    return runtime().observe(page, ctx, wake);
+uint64_t oh_page_observe(void *page, void *ctx, void (*wake)(void *), void *cache, Measure measure) {
+    return runtime().observe(page, ctx, wake, cache, measure);
 }
+const uint8_t *oh_page_asset(const char *name, uint32_t *size) { return runtime().asset(name, size); }
 void oh_page_flush(void *page) { runtime().flush(page); }
 int64_t oh_page_read(void *page, void *ctx, Paint paint, uint64_t *layoutNS, int32_t *live) {
     return runtime().read(page, ctx, paint, layoutNS, live);

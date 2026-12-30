@@ -13,6 +13,7 @@ private final class Page {
     private(set) var version: Int64 = 0
     private(set) var layoutNS: UInt64 = 0
     private(set) var pressed: Int?
+    let metrics = OHMetrics()
     private let host: StdoutRendererHost<AnyView>
     private var dirty = false
     private var rendering = false
@@ -22,7 +23,9 @@ private final class Page {
         Page.lastID &+= 1
         id = Page.lastID
         Page.live += 1
-        host = StdoutRendererHost(rootView: root, environment: EnvironmentValues(), options: .init())
+        var environment = EnvironmentValues()
+        environment.ohMetrics = metrics
+        host = StdoutRendererHost(rootView: root, environment: environment, options: .init())
         host.onInvalidate = { [weak self] in self?.invalidate() }
         host.onFrame = { [weak self] fills, _ in
             self?.pressed = nil
@@ -75,7 +78,8 @@ private final class Page {
     func touch(_ action: Int32, _ x: Float, _ y: Float) {
         let surface = host.options.surface
         let point = CGPoint(x: CGFloat(x) * surface.width, y: CGFloat(y) * surface.height)
-        let hit = fills.indices.last { fills[$0].control?.action != nil && fills[$0].frame.contains(point) }
+        let hit = fills.indices.last { fills[$0].control?.action != nil && fills[$0].frame.contains(point) &&
+            fills[$0].clips.allSatisfy { $0.contains(point) } }
         switch action {
         case 1: pressed = hit
         case 2: if pressed != hit { pressed = nil }
@@ -90,6 +94,7 @@ private final class Page {
     func close() {
         host.onInvalidate = nil
         wake = nil
+        metrics.measure = nil
         dirty = false
         Page.live -= 1
         fills.removeAll()
@@ -106,13 +111,25 @@ private func page(_ handle: UnsafeMutableRawPointer) -> Page {
 // ArkUI owns this handle on its UI thread.
 #if OH_SWIFT_PAGE
 @_cdecl("oh_page_abi")
-public func pageABI() -> UInt32 { 2 }
+public func pageABI() -> UInt32 { 3 }
+
+public typealias Measure = @convention(c) (UnsafeMutableRawPointer, UnsafePointer<CChar>, Int32,
+    Float, Int32, Int32, Float, UnsafeMutablePointer<Float>, UnsafeMutablePointer<Float>) -> Void
 
 @MainActor @_cdecl("oh_page_observe")
 public func observe(_ handle: UnsafeMutableRawPointer, _ context: UnsafeMutableRawPointer,
-                    _ callback: @escaping WakePage) -> UInt64 {
+                    _ callback: @escaping WakePage, _ cache: UnsafeMutableRawPointer,
+                    _ measure: @escaping Measure) -> UInt64 {
     let current = page(handle)
     current.wake = { callback(context) }
+    current.metrics.measure = { control, width in
+        var w: Float = 0, h: Float = 0
+        control.title.withCString {
+            measure(cache, $0, control.kind, control.fontSize, control.bold ? 1 : 0,
+                    control.lineLimit, Float(width ?? 0), &w, &h)
+        }
+        return CGSize(width: CGFloat(w), height: CGFloat(h))
+    }
     return current.id
 }
 
@@ -122,7 +139,8 @@ public func flushPage(_ handle: UnsafeMutableRawPointer) {
 }
 
 public typealias Paint = @convention(c) (UnsafeMutableRawPointer, UInt32, Int32, Int32,
-    Float, Float, Float, Float, UInt32, UnsafePointer<CChar>, Int32) -> Void
+    Float, Float, Float, Float, UInt32, UnsafePointer<CChar>, Int32,
+    Int32, UInt32, Float, Int32, Float, Int32, UnsafePointer<Float>?) -> Void
 
 // The sequence belongs to this mount, including frames with zero commands.
 @MainActor @_cdecl("oh_page_read")
@@ -134,10 +152,19 @@ public func readPage(_ handle: UnsafeMutableRawPointer, _ context: UnsafeMutable
     live.pointee = Int32(Page.live)
     for (index, fill) in current.fills.enumerated() {
         let r = fill.frame
-        (fill.control?.title ?? "").withCString { title in
-            emit(context, fill.identity, fill.control?.action == nil ? 0 : 2,
-                 current.pressed == index ? 1 : 0, Float(r.minX), Float(r.minY),
-                 Float(r.width), Float(r.height), fill.argb, title, fill.control?.lineLimit ?? 1)
+        let control = fill.control
+        let masks = fill.clips.flatMap { clip in
+            [Float(clip.rect.minX), Float(clip.rect.minY), Float(clip.rect.width),
+             Float(clip.rect.height), Float(clip.radius)]
+        }
+        masks.withUnsafeBufferPointer { clips in
+            (control?.title ?? "").withCString { title in
+                emit(context, fill.identity, control?.action == nil ? 0 : 2,
+                     current.pressed == index ? 1 : 0, Float(r.minX), Float(r.minY),
+                     Float(r.width), Float(r.height), fill.argb, title, control?.lineLimit ?? 1,
+                     control?.kind ?? 0, control?.ink ?? 0, control?.fontSize ?? 17,
+                     control?.bold == true ? 1 : 0, fill.opacity, Int32(fill.clips.count), clips.baseAddress)
+            }
         }
     }
     return current.version

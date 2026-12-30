@@ -11,12 +11,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $lock = Get-Content "$root/toolchain/swift-ohos.json" -Raw | ConvertFrom-Json
 if (!$PageSDK) { $PageSDK = "$root/.ohswiftui-local/$($lock.version)/page-sdk" }
-if (!$Previous) { $Previous = "$root/dist/codelably-oh-swift-ui-cli-0.1.0-preview.1.tgz" }
+if (!$Previous) { $Previous = "$root/dist/codelably-oh-swift-ui-cli-0.2.0-preview.1.tgz" }
 if (!(Test-Path "$PageSDK/page.json")) { throw 'Provide -PageSDK or run node toolchain/openswiftui/core.cjs sdk' }
 $previousHash = (Get-FileHash -LiteralPath $Previous).Hash
 $dev = $previousHash -eq 'C4D59D2059E8E681425031CD31C9D0DC8E7C1FD0661B2353678553C6054BDFE6'
-if (!$dev -and $previousHash -ne '4B622FE2D7AD741873652C34DADB9DABC9690E5DCAF23E31ED837DE2B5A4C265') {
-    throw 'Expected the published 0.1.0-preview.1 or archived dev.1 package'
+if (!$dev -and $previousHash -ne 'FAB447EA9A78DF0A8A9C91E268A883F490A788ABA69EB829914EDB653EC760CF') {
+    throw 'Expected the published 0.2.0-preview.1 or archived dev.1 package'
 }
 $Previous = (Resolve-Path $Previous).Path
 $PageSDK = (Resolve-Path $PageSDK).Path
@@ -107,7 +107,7 @@ try {
     $oldHar = "$legacy/entry/oh-swift-ui/oh-swift-ui.har"
     & $bin upgrade "$legacy/entry" | Out-Null
     if ($LASTEXITCODE) { throw 'Upgrade preview failed' }
-    if (!$dev -and (Get-FileHash $oldHar).Hash -ne (Get-FileHash "$work/previous/package/dist/oh-swift-ui-0.1.0-preview.1.har").Hash) {
+    if (!$dev -and (Get-FileHash $oldHar).Hash -ne (Get-FileHash "$work/previous/package/dist/oh-swift-ui-0.2.0-preview.1.har").Hash) {
         throw 'Upgrade preview changed HAR'
     }
     & $bin upgrade "$legacy/entry" --apply | Out-Null
@@ -157,11 +157,18 @@ try {
     $ui = "$projects/Page"
     $source = "$ui/entry/src/main/swift/Index.swift"
     $output = "$ui/entry/build/default/verified/libs/arm64-v8a/libanswer.so"
+    $images = "$ui/entry/src/main/swift/Images"
+    node "$root/tests/fixtures/layout/images.cjs" $images
+    if ($LASTEXITCODE) { throw 'Image fixture generation failed' }
     Invoke-StageBuild $ui debug page-clean 'Swift compile:'
     $digest = (Get-FileHash $output).Hash
     Add-Content "$ui/entry/src/main/ets/pages/Index.ets" '// ArkTS edit'
     Invoke-StageBuild $ui debug page-incremental 'Swift cache hit'
     if ((Get-FileHash $output).Hash -ne $digest) { throw 'Unexpected page change' }
+    Copy-Item "$images/portrait.png" "$images/tea.png" -Force
+    Invoke-StageBuild $ui debug image-changed 'Swift compile:'
+    if ((Get-FileHash $output).Hash -eq $digest) { throw 'Stale image in HAP' }
+    $digest = (Get-FileHash $output).Hash
     $edited = (Get-Content $source -Raw).Replace('Hello World','Hello Swift')
     Set-Content $source $edited -NoNewline
     Invoke-StageBuild $ui debug page-changed 'Swift compile:'

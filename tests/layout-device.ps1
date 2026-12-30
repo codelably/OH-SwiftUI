@@ -21,11 +21,12 @@ node $Cli init $work --bundle com.codelably.layoutlab | Out-Null
 New-Item -Type Directory "$module/src/main/swift/Views" | Out-Null
 Copy-Item "$PSScriptRoot/fixtures/layout/*.swift" "$module/src/main/swift/Views"
 Copy-Item "$PSScriptRoot/fixtures/layout/Index.ets" "$module/src/main/ets/pages/Index.ets" -Force
+node "$PSScriptRoot/fixtures/layout/images.cjs" "$module/src/main/swift/Images"
 node $Cli build --swift-only --module $module --variant release
 $flags = @('--target=aarch64-linux-ohos',"--sysroot=$ndk/sysroot",'-D__OHOS_API__=23',
     '-std=c++17','-DOH_SWIFT_PAGE','-DOH_OPEN_SWIFTUI',"-I$kit",'-O2')
 $compiler = "$ndk/llvm/bin/clang++.exe"
-& $compiler @flags "$PSScriptRoot/openswiftui/LayoutProbe.cpp" "$kit/page_runtime.cpp" -lnative_drawing '-lhilog_ndk.z' -luv -ldl '-Wl,-rpath,$ORIGIN' -o "$work/check"
+& $compiler @flags "$PSScriptRoot/openswiftui/LayoutProbe.cpp" "$kit/page_runtime.cpp" -lnative_drawing -limage_source -lpixelmap '-lhilog_ndk.z' -luv -ldl '-Wl,-rpath,$ORIGIN' -o "$work/check"
 & $compiler @flags -shared -fPIC "$PSScriptRoot/openswiftui/Incompatible.cpp" -o "$work/libanswer.so"
 
 function Send-LayoutFile([string]$Source) {
@@ -45,14 +46,14 @@ try {
     Send-LayoutFile "$work/check"
     hdc -t $Device shell "chmod 700 $remote/check"
     for ($i=1; $i -le $Runs; ++$i) {
-        $log = hdc -t $Device shell "cd $remote && LD_LIBRARY_PATH=. ./check"
+        $log = hdc -t $Device shell "cd $remote && LD_LIBRARY_PATH=. timeout 45 ./check"
         $log | Tee-Object -FilePath "$work/run-$i.log"
         if (!($log -match '^PASS resize,')) { throw "Device regression failed on run $i" }
     }
     Send-LayoutFile "$work/libanswer.so"
     $log = hdc -t $Device shell "cd $remote && LD_LIBRARY_PATH=. ./check mismatch"
     $log | Tee-Object -FilePath "$work/mismatch.log"
-    if (!($log -match '^PASS incompatible ABI expected=2 actual=1')) { throw 'ABI guard failed' }
+    if (!($log -match '^PASS incompatible ABI expected=3 actual=2')) { throw 'ABI guard failed' }
 } finally {
     $clean = hdc -t $Device shell "cd $remote && rm -f check $($names -join ' ') && cd .. && rmdir oh_layout_$id && echo CLEAN"
     if ($clean -notcontains 'CLEAN') { throw "Check device test files in $remote" }

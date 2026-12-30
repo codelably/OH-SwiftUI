@@ -2,7 +2,7 @@
 
 用 Swift 写鸿蒙界面。把 `SwiftNode()` 放进现有 ArkUI 布局，编辑 `Index.swift`，然后在 DevEco Studio 点击「运行」。页面路由、签名和系统能力继续由鸿蒙工程管理。
 
-**[0.2.0-preview.1 开发者预览](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
+**[0.2.0-preview.2 开发者预览](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.2) · Windows x64 → ARM64 · API 23**　支持已有 Stage 工程和新建应用。
 
 OH-SwiftUI 是 HCompass Kits 收录的独立项目。这个仓库统一维护 `@codelably/oh-swift-ui` HAR、`@codelably/oh-swift-ui-cli`、Swift 运行时和工具链，版本独立于 HCompass Framework。
 
@@ -22,7 +22,7 @@ oh-swift-ui setup
 
 ### 离线安装
 
-从 [GitHub 预览版](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) 下载[完整 CLI 安装包](https://github.com/codelably/OH-SwiftUI/releases/download/v0.2.0-preview.1/codelably-oh-swift-ui-cli-0.2.0-preview.1.tgz) 和 [SHA256SUMS.txt](https://github.com/codelably/OH-SwiftUI/releases/download/v0.2.0-preview.1/SHA256SUMS.txt)。将两个文件放到同一目录，在该目录执行以下命令，校验通过后再安装。
+从 [GitHub 预览版](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.2) 下载[完整 CLI 安装包](https://github.com/codelably/OH-SwiftUI/releases/download/v0.2.0-preview.2/codelably-oh-swift-ui-cli-0.2.0-preview.2.tgz) 和 [SHA256SUMS.txt](https://github.com/codelably/OH-SwiftUI/releases/download/v0.2.0-preview.2/SHA256SUMS.txt)。将两个文件放到同一目录，在该目录执行以下命令，校验通过后再安装。
 
 ```powershell
 $entry = Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '  codelably-oh-swift-ui-cli-.*\.tgz$' }
@@ -155,14 +155,16 @@ Column({ space: 12 }) {
 
 ## 支持范围
 
-`Text`、`Button`、`@State`、`VStack`、`HStack`、`ZStack`、`Spacer`、`padding`、`frame`、文字点击与换行已有真机示例。改变同一个 `SwiftNode` 的尺寸会保留状态并更新点击区域。主队列异步修改状态也会触发刷新。[试用嵌套布局示例](https://hcompass.codelably.com/oh-swift-ui/compatibility/#窗口宽度与点击区域)。当前 `Text` 和 `Button` 使用鸿蒙绘制实现。输入、滚动列表与导航建议继续使用 ArkUI。更多示例见 [QuickStart](examples/QuickStart)。
+`Text`、`Button`、`@State`、`VStack`、`HStack`、`ZStack`、`Spacer`、`padding`、`frame`、文字点击与换行已有真机示例。改变同一个 `SwiftNode` 的尺寸会保留状态并更新点击区域。主队列异步修改状态也会触发刷新。[试用嵌套布局示例](https://hcompass.codelably.com/oh-swift-ui/compatibility/#窗口宽度与点击区域)。
+
+[用 Swift 写商品卡片](https://hcompass.codelably.com/oh-swift-ui/guide/product-card.html)展示了如何加载本地图片、设置文字样式、添加 `Divider`、圆角和叠层。系统图标支持有限的字符映射，详见[图文与裁剪](https://hcompass.codelably.com/oh-swift-ui/compatibility/#图文与裁剪)。输入、滚动列表与导航建议继续使用 ArkUI。更多示例见 [QuickStart](examples/QuickStart)。
 
 ## 演进路线
 
 <!-- 每次发布时同步更新当前版本与链接、所在阶段、已交付能力、下一目标及表中进度，并核对页首、安装命令和支持范围。 -->
-**当前版本 [v0.2.0-preview.1](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.1) · 第一阶段进行中**
+**当前版本 [v0.2.0-preview.2](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.2) · 第一阶段进行中**
 
-已支持嵌套布局、尺寸变化后的点击定位和主队列异步刷新。下一版将完善[图文、基础控件与修饰符](docs/VERSION-PLAN.md#basic-controls)。
+已支持嵌套布局、尺寸变化后的点击定位和主队列异步刷新。本版新增[图文卡片、基础控件与修饰符](docs/VERSION-PLAN.md#graphics-results)。下一版 v0.2.0-preview.3 将完善 SwiftNode 双向通信与生命周期。
 
 | 阶段 | 目标版本 | 开发者将能做什么 | 进度 |
 | --- | --- | --- | --- |

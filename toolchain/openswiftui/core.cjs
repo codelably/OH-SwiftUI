@@ -126,7 +126,7 @@ function swift(
   const emit = mode === 'check' ? ['-typecheck'] :
       mode === 'imports'        ? ['-resolve-imports'] :
       mode === 'module' ? ['-emit-module', '-o', name + '.swiftmodule'] :
-                          ['-c', '-Onone', '-o', name + '.o', '-emit-module-path', name + '.swiftmodule'];
+                          ['-c', name === 'OpenSwiftUICore' ? '-Osize' : '-Onone', '-o', name + '.o', '-emit-module-path', name + '.swiftmodule'];
   command(name, frontend, [...args, ...emit]);
 }
 function edit(file, pattern, value) {
@@ -404,10 +404,10 @@ function stageRuntime(dest, includeApp = true) {
 function sdk() {
   const renderer = path.join(ui, 'Render/DisplayList');
   if (!read(path.join(renderer, 'StdoutRendererHost.swift')).includes('package var onInvalidate:') ||
-      !read(path.join(renderer, 'DisplayListStdoutRenderer.swift')).includes('identity: item.identity.value') ||
+      !read(path.join(renderer, 'DisplayListStdoutRenderer.swift')).includes('package final class OHMetrics') ||
       ['StdoutRendererHost.swift','DisplayListStdoutRenderer.swift'].some(name =>
         fs.statSync(path.join(renderer, name)).mtimeMs > fs.statSync('OpenSwiftUICore.o').mtimeMs))
-    throw Error('Rebuild the ABI 2 renderer before exporting the page SDK');
+    throw Error('Rebuild the ABI 3 renderer before exporting the page SDK');
   const lock = require('../../toolchain/swift-ohos.json');
   const revision = read(path.join(__dirname, 'OpenSwiftUI.rev')).trim();
   const dest = path.join(root, '.ohswiftui-local', lock.version, 'page-sdk');
@@ -433,7 +433,7 @@ function sdk() {
     hashes[file] = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dest, file))).digest('hex');
   }
   write(path.join(dest, 'page.json'), JSON.stringify({
-    schema: 1, pageABI: 2, version: lock.version, target, revision, inc, uiFlags, objects, runtime, hashes
+    schema: 1, pageABI: 3, version: lock.version, target, revision, inc, uiFlags, objects, runtime, hashes
   }, null, 2));
   console.log('OpenSwiftUI SDK:', dest);
 }

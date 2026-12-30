@@ -44,6 +44,17 @@ const cases = [
   ['alert', 'Text("A").alert("Alert", isPresented: $shown) { Button("OK") {} }', '@State private var shown = false']
 ];
 
+// Keep the original denominator stable across releases.
+const extensions = [
+  ['Color', 'Color.red'],
+  ['ImageFit', 'Image("tea").resizable().scaledToFit()'],
+  ['ImageFill', 'Image("tea").resizable().scaledToFill()'],
+  ['Opacity', 'Color.blue.opacity(0.5)'],
+  ['Overlay', 'Color.red.overlay(Color.blue.frame(width: 20, height: 20))'],
+  ['ClipShape', 'Color.blue.clipShape(RoundedRectangle(cornerRadius: 12))'],
+  ['WeightedFont', 'Text("Tea").font(.system(size: 20, weight: .bold))']
+];
+
 const root = path.resolve(__dirname, '..');
 const home = path.resolve(process.env.OHSWIFT_HOME || path.join(root, '.ohswiftui-local'));
 const sdk = path.join(home, lock.version);
@@ -59,7 +70,7 @@ fs.mkdirSync(work, {recursive:true});
 const controls = path.join(root, 'runtime/openswiftui/Controls.swift');
 const args = pageArgs(page, lock, work, process.env.OHSWIFT_NATIVE || config.native);
 const results = [];
-for (const [name, expression, property = ''] of cases) {
+for (const [name, expression, property = ''] of [...cases, ...extensions]) {
   const source = path.join(work, 'Probe' + name + '.swift');
   const object = source + '.o';
   fs.writeFileSync(source, 'import OpenSwiftUICore\nstruct Probe: View {\n  ' + property +
@@ -80,9 +91,12 @@ for (const [name, expression, property = ''] of cases) {
   results.push({name, expression, property, compiled: run.status === 0, error});
   console.log(name, error || 'OK');
 }
-fs.writeFileSync(path.join(work, 'results.json'), JSON.stringify({version, revision, target:lock.target, results}, null, 2));
+const additional = results.splice(cases.length);
+fs.writeFileSync(path.join(work, 'results.json'), JSON.stringify({version, revision, target:lock.target, results, additional}, null, 2));
+console.log(additional.filter(r => r.compiled).length + '/' + extensions.length + ' additional probes compiled');
+require('node:assert/strict').deepEqual(additional.filter(r => !r.compiled), []);
 console.log(results.filter(r => r.compiled).length + '/' + cases.length + ' compiled');
-const missing = ['Divider','ScrollView','LazyVStack','List','TextField','Toggle','Slider','Picker',
+const missing = ['ScrollView','LazyVStack','List','TextField','Toggle','Slider','Picker',
   'NavigationStack','NavigationLink','sheet','alert'];
 require('node:assert/strict').deepEqual(results.filter(r => !r.compiled).map(r => r.name), missing,
   'Compiler results changed. Check the failing probes and update the public compatibility matrix.');

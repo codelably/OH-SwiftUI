@@ -154,7 +154,11 @@ void CounterSurface::draw()
     if (!canvas) return;
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
 #ifdef OH_OPEN_SWIFTUI
+#ifdef OH_SWIFT_PAGE
+    const auto [button, maxLines] = paintSnapshot(canvas, state, density, resources);
+#else
     const auto [button, maxLines] = paintSnapshot(canvas, state, density);
+#endif
 #else
     label(canvas, state.title, width, height * 0.28f, height * 0.14f, 0xFF153A38);
     auto rect = OH_Drawing_RectCreate(width * state.left, height * state.top,

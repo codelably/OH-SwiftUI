@@ -11,7 +11,7 @@ function loadPageSDK(dir, lock, revision) {
       meta.revision !== revision) {
     throw Error('OpenSwiftUI 页面 SDK 版本不匹配');
   }
-  if (meta.pageABI !== 2) throw Error('页面 SDK ABI 不匹配，预期 2，实际 ' +
+  if (meta.pageABI !== 3) throw Error('页面 SDK ABI 不匹配，预期 3，实际 ' +
     (meta.pageABI ?? '未声明') + '。请安装配套 CLI 并执行 oh-swift-ui setup');
   if (!meta.runtime.includes('libswiftCore.so') || !meta.objects.includes('OpenSwiftUICore.o') ||
       meta.runtime.some(name => !/^lib\w+\.so$/.test(name)) ||
@@ -42,8 +42,42 @@ function pageArgs({dir, inc, uiFlags}, lock, work, native) {
     ...inc.flatMap(d => ['-I', input(d)]), ...uiFlags, '-D', 'OH_SWIFT_PAGE'];
 }
 
+// Keep the resource bytes out of the Swift AST. The linker places read-only
+// data in libanswer.so, so the HAR and device probe use the same assets.
+function imageFiles(dir) {
+  const folder = path.join(dir, 'Images');
+  if (!fs.existsSync(folder)) return [];
+  const names = new Set();
+  return fs.readdirSync(folder).sort().filter(n => /\.(png|jpe?g)$/i.test(n)).map(n => {
+    const key = path.parse(n).name;
+    if (!/^[a-zA-Z0-9_-]+$/.test(key) || names.has(key)) throw Error('Swift 图片名称无效或重复 ' + n);
+    names.add(key);
+    return path.join(folder, n);
+  });
+}
+
+function imageRegistry(work, images) {
+  const file = path.join(work, 'images.cpp');
+  const code = ['#include <cstring>', '#include <cstdint>'];
+  const cases = images.map((file, i) => {
+    const bytes = fs.readFileSync(file);
+    if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw Error('图片为空或超过 8 MiB ' + file);
+    const symbol = 'oh_image_' + i;
+    // A relative name avoids interpolating developer paths in assembly.
+    fs.writeFileSync(path.join(work, symbol + '.bin'), bytes);
+    code.push('extern "C" __attribute__((visibility("hidden"))) const unsigned char ' + symbol + '[];',
+      'asm(R"( .pushsection .rodata\n.balign 8\n.hidden ' + symbol + '\n' + symbol +
+      ':\n.incbin "' + symbol + '.bin"\n.popsection )");');
+    return 'if (!strcmp(name,"' + path.parse(file).name + '")) { *size = ' + bytes.length + '; return ' + symbol + '; }';
+  });
+  code.push('extern "C" const unsigned char *oh_page_asset(const char *name, uint32_t *size) {',
+    ...cases, '*size = 0; return nullptr; }');
+  fs.writeFileSync(file, code.join('\n'));
+  return file;
+}
+
 // Compile only the developer's sources and the small host adapter. Never write into the SDK.
-function compilePage(run, env, lock, work, variant, sources) {
+function compilePage(run, env, lock, work, variant, sources, images) {
   const {dir, objects, runtime} = env.page;
   const input = name => path.join(dir, name);
   const object = path.join(work, 'OpenSwiftUI.o');
@@ -55,6 +89,7 @@ function compilePage(run, env, lock, work, variant, sources) {
   run(path.join(path.dirname(env.clang), 'clang++' + path.extname(env.clang)), [
     '--target=aarch64-linux-ohos', '--sysroot=' + path.join(env.native, 'sysroot'),
     '-D__OHOS_API__=' + lock.minApi, '-shared', '-Wl,--no-undefined,--gc-sections,-soname,libanswer.so,-rpath,$ORIGIN',
+    '-fPIC', '-I' + work, imageRegistry(work, images),
     input('target-sdk/resource/ohos/aarch64/swiftrt.o'), object, ...objects.map(input), '-L' + work,
     '-lFoundation', '-lFoundationEssentials', '-lFoundationInternationalization', '-lswiftDispatch',
     '-ldispatch', '-lBlocksRuntime', '-lswiftCore', '-lswiftGlibc', '-lswift_Concurrency',
@@ -81,4 +116,4 @@ function registry(dir, sources, work) {
   if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== code) fs.writeFileSync(file, code);
   return file;
 }
-module.exports = {loadPageSDK, pageArgs, compilePage, registry};
+module.exports = {loadPageSDK, pageArgs, compilePage, registry, imageFiles};

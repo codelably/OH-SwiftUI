@@ -97,12 +97,7 @@ class CounterHost {
         Snapshot next{};
 #ifdef OH_SWIFT_PAGE
         auto start = CounterSurface::Clock::now();
-        next.version = oh_page_read(page, &next, [](void *context, uint32_t identity, int role,
-                int pressed, float x, float y, float w, float h, uint32_t color, const char *label, int lines) {
-            auto &snapshot = *static_cast<Snapshot *>(context);
-            if (pressed) snapshot.pressedIndex = static_cast<int>(snapshot.fills.size());
-            snapshot.fills.push_back({x, y, w, h, color, label, role == Action, lines, identity});
-        }, &display.layoutNS, &display.live);
+        next.version = oh_page_read(page, &next, collectPaint, &display.layoutNS, &display.live);
         display.transferNS = std::chrono::duration_cast<std::chrono::nanoseconds>(
             CounterSurface::Clock::now() - start).count();
 #else
@@ -164,12 +159,15 @@ public:
             auto host = static_cast<CounterHost *>(context);
             host->display.invalidated = CounterSurface::Clock::now();
             host->wake.signal();
-        });
+        }, &display.resources, PageResources::measure);
 #else
         page = oh_counter_create(reference);
 #endif
         if (!page) return false;
         display.density = density;
+#ifdef OH_SWIFT_PAGE
+        display.resources.density = density;
+#endif
         display.layout = [](void *owner, float w, float h) {
             auto self = static_cast<CounterHost *>(owner);
             oh_counter_resize(self->page, w, h);
