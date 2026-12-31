@@ -14,7 +14,10 @@ struct Runtime {
     const decltype(&oh_page_asset) asset = symbol<decltype(asset)>("oh_page_asset");
     const decltype(&oh_page_abi) abi = symbol<decltype(abi)>("oh_page_abi");
     const decltype(&oh_page_observe) observe = symbol<decltype(observe)>("oh_page_observe");
+    const decltype(&oh_page_listen) listen = symbol<decltype(listen)>("oh_page_listen");
+    const decltype(&oh_page_update) update = symbol<decltype(update)>("oh_page_update");
     const decltype(&oh_page_flush) flush = symbol<decltype(flush)>("oh_page_flush");
+    const decltype(&oh_page_pressed) pressed = symbol<decltype(pressed)>("oh_page_pressed");
     const decltype(&oh_page_read) read = symbol<decltype(read)>("oh_page_read");
     const decltype(&oh_counter_destroy) destroy = symbol<decltype(destroy)>("oh_counter_destroy");
     const decltype(&oh_counter_click) click = symbol<decltype(click)>("oh_counter_click");
@@ -22,7 +25,7 @@ struct Runtime {
     const decltype(&oh_counter_touch) touch = symbol<decltype(touch)>("oh_counter_touch");
     const decltype(&oh_counter_frame) frame = symbol<decltype(frame)>("oh_counter_frame");
     bool ready() const { return create && destroy && click && resize && touch && frame &&
-                                asset && observe && flush && read && abi && abi() == OH_PAGE_ABI; }
+                                asset && observe && listen && update && flush && read && abi && abi() == OH_PAGE_ABI; }
 };
 const Runtime &runtime() {
     static const Runtime api;
@@ -35,7 +38,15 @@ uint64_t oh_page_observe(void *page, void *ctx, void (*wake)(void *), void *cach
     return runtime().observe(page, ctx, wake, cache, measure);
 }
 const uint8_t *oh_page_asset(const char *name, uint32_t *size) { return runtime().asset(name, size); }
+void oh_page_listen(void *page, void *ctx, NodeEvent send) { runtime().listen(page, ctx, send); }
+int32_t oh_page_update(void *page, const char *input, int32_t dark, double scale) {
+    return runtime().update(page, input, dark, scale);
+}
 void oh_page_flush(void *page) { runtime().flush(page); }
+int32_t oh_page_pressed(void *page, int64_t version) {
+    auto pressed = runtime().pressed;
+    return pressed ? pressed(page, version) : -2;
+}
 int64_t oh_page_read(void *page, void *ctx, Paint paint, uint64_t *layoutNS, int32_t *live) {
     return runtime().read(page, ctx, paint, layoutNS, live);
 }

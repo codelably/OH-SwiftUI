@@ -69,7 +69,7 @@ function framework(kind, editable, har, legacy, archive, oldPage) {
     files[driver + '/page.cjs'] = asset('page.cjs');
     files[driver + '/OpenSwiftUI.rev'] = asset('../toolchain/openswiftui/OpenSwiftUI.rev');
     files['src/main/swift/Index.swift'] = template('Index.swift');
-    for (const name of ['Controls.swift', 'PageHost.swift']) {
+    for (const name of ['Controls.swift', 'SwiftNode.swift', 'PageHost.swift']) {
       files[driver + '/framework/' + name] = asset('../runtime/openswiftui/' + name);
     }
   } else {

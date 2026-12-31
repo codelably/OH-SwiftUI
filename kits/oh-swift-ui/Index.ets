@@ -1,1 +1,1 @@
-export { SwiftNode } from './src/main/ets/SwiftNode';
+export { SwiftNode, SwiftNodeData, SwiftNodeEvent, SwiftNodeError } from './src/main/ets/SwiftNode';

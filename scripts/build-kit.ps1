@@ -1,10 +1,12 @@
 # Build a standalone Release HAR in a disposable, unsigned Stage workspace.
+param([string]$SourceRoot)
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$repo = Split-Path -Parent $PSScriptRoot
+$root = if ($SourceRoot) { (Resolve-Path -LiteralPath $SourceRoot).Path } else { $repo }
 $cli = Get-Content "$root/package.json" -Raw | ConvertFrom-Json
 $pkg = Get-Content "$root/kits/oh-swift-ui/oh-package.json5" -Raw | ConvertFrom-Json
 if ($cli.version -ne $pkg.version) { throw 'CLI and HAR versions must match.' }
-$work = Join-Path $root ('.ohswiftui-local/har-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+$work = Join-Path $repo ('.ohswiftui-local/har-' + [guid]::NewGuid().ToString('N').Substring(0,8))
 $kit = "$work/kits/oh-swift-ui"
 $src = "$root/kits/oh-swift-ui"
 $module = 'codelably_oh_swift_ui'
@@ -46,7 +48,7 @@ try {
 } finally { Pop-Location }
 if ($built) {
     $resolved = (Resolve-Path -LiteralPath $work).Path
-    if ((Split-Path -Parent $resolved) -eq [IO.Path]::GetFullPath("$root/.ohswiftui-local") -and
+    if ((Split-Path -Parent $resolved) -eq [IO.Path]::GetFullPath("$repo/.ohswiftui-local") -and
         (Split-Path -Leaf $resolved) -match '^har-[0-9a-f]{8}$') {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }

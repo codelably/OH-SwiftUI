@@ -27,16 +27,16 @@ package struct OHControl: RendererLeafView, PlatformViewFactory, LeafViewLayout 
         self.fixedWidth = fixedWidth
         self.fixedHeight = fixedHeight
         let font = environment.flatMap { $0.font?.resolveTraits(in: $0) }
-        self.fontSize = Float(max(1, min(512, font?.pointSize ?? (action != nil && background == 0 ? 30 : 17))))
+        self.fontSize = Float(max(1, min(512, (font?.pointSize ?? (action != nil && background == 0 ? 30 : 17)) * (environment?.swiftNodeFontScale ?? 1))))
         self.bold = (font?.weight ?? 0) >= 0.23
         self.ink = environment.flatMap { e in e.foregroundColor?.resolve(in: e).ohARGB }
-            ?? (background == 0xFF146352 ? 0xFFFFFFFF : 0xFF153A38)
+            ?? (background == 0xFF146352 || environment?.colorScheme == .dark ? 0xFFFFFFFF : 0xFF153A38)
         self.title = title
         self.background = background
         self.mirrorsTitle = mirrorsTitle
         self.lineLimit = lineLimit
         self.rowID = rowID
-        self.action = action
+        self.action = environment?.isEnabled == false ? nil : action
     }
 
     nonisolated package static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
@@ -70,6 +70,17 @@ package final class OHMetrics {
     package init() {}
     package var measure: ((OHControl, CGFloat?) -> CGSize)?
 }
+private struct OHFontScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    package var swiftNodeFontScale: CGFloat {
+        get { self[OHFontScaleKey.self] }
+        set { self[OHFontScaleKey.self] = newValue }
+    }
+}
+
 private struct OHMetricsKey: EnvironmentKey {
     static let defaultValue: OHMetrics? = nil
 }

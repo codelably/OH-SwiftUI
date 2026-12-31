@@ -71,7 +71,7 @@ if (actual.length) {
       const symbols = run(elf, ['--dyn-syms', '--wide', file]);
       for (const name of [...(page ? [] : ['ohswiftui_answer']), 'oh_counter_create', 'oh_counter_destroy',
         'oh_counter_click', 'oh_counter_touch', ...(page ? ['oh_swift_node_create', 'oh_counter_frame', 'oh_counter_resize',
-          'oh_page_asset', 'oh_page_abi', 'oh_page_observe', 'oh_page_flush', 'oh_page_read'] : usesOpenSwiftUI ?
+          'oh_page_asset', 'oh_page_abi', 'oh_page_observe', 'oh_page_listen', 'oh_page_update', 'oh_page_flush', 'oh_page_read'] : usesOpenSwiftUI ?
           ['oh_counter_frame', 'oh_counter_resize', 'oh_trails_create', 'oh_trails_update', 'oh_trails_destroy',
            'oh_settings_create', 'oh_settings_update', 'oh_settings_destroy'] :
           ['oh_counter_read'])]) {

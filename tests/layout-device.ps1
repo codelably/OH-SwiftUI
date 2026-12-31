@@ -20,7 +20,7 @@ $libs = "$module/build/swift/source/release/arm64-v8a"
 node $Cli init $work --bundle com.codelably.layoutlab | Out-Null
 New-Item -Type Directory "$module/src/main/swift/Views" | Out-Null
 Copy-Item "$PSScriptRoot/fixtures/layout/*.swift" "$module/src/main/swift/Views"
-Copy-Item "$PSScriptRoot/fixtures/layout/Index.ets" "$module/src/main/ets/pages/Index.ets" -Force
+Copy-Item "$PSScriptRoot/fixtures/layout/*.ets" "$module/src/main/ets/pages/" -Force
 node "$PSScriptRoot/fixtures/layout/images.cjs" "$module/src/main/swift/Images"
 node $Cli build --swift-only --module $module --variant release
 $flags = @('--target=aarch64-linux-ohos',"--sysroot=$ndk/sysroot",'-D__OHOS_API__=23',
@@ -48,12 +48,17 @@ try {
     for ($i=1; $i -le $Runs; ++$i) {
         $log = hdc -t $Device shell "cd $remote && LD_LIBRARY_PATH=. timeout 45 ./check"
         $log | Tee-Object -FilePath "$work/run-$i.log"
+        $appeared = @($log -match '^Profile appeared ' -replace '^Profile appeared ' | Sort-Object)
+        $disappeared = @($log -match '^Profile disappeared ' -replace '^Profile disappeared ' | Sort-Object)
+        if ($appeared.Count -ne 2 -or $appeared[0] -eq $appeared[1] -or
+            ($appeared -join ',') -ne ($disappeared -join ',') -or
+            !($log -match '^PASS interop 100 updates .*stale=0$')) { throw "Interop regression on run $i" }
         if (!($log -match '^PASS resize,')) { throw "Device regression failed on run $i" }
     }
     Send-LayoutFile "$work/libanswer.so"
     $log = hdc -t $Device shell "cd $remote && LD_LIBRARY_PATH=. ./check mismatch"
     $log | Tee-Object -FilePath "$work/mismatch.log"
-    if (!($log -match '^PASS incompatible ABI expected=3 actual=2')) { throw 'ABI guard failed' }
+    if (!($log -match '^PASS incompatible ABI expected=4 actual=3')) { throw 'ABI guard failed' }
 } finally {
     $clean = hdc -t $Device shell "cd $remote && rm -f check $($names -join ' ') && cd .. && rmdir oh_layout_$id && echo CLEAN"
     if ($clean -notcontains 'CLEAN') { throw "Check device test files in $remote" }

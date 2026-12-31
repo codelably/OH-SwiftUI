@@ -71,6 +71,9 @@ public:
     void close() {
         if (!event) return;
         event->data = nullptr;
+        // ArkUI can detach outside uv_run. Wake the loop so its close callbacks
+        // run even when no further Swift work arrives. The owner is already gone.
+        uv_async_send(event);
         uv_close(reinterpret_cast<uv_handle_t *>(event), [](uv_handle_t *h) {
             delete reinterpret_cast<uv_async_t *>(h);
         });

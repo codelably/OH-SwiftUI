@@ -234,6 +234,7 @@ function adapt() {
       // Preserve the graph and its State storage across surface changes.
       s = s.replace('package let options: _RendererConfiguration.StdoutOptions',
                     'package var options: _RendererConfiguration.StdoutOptions')
+          .replace('package let environment: EnvironmentValues', 'package var environment: EnvironmentValues')
           .replace('package func requestUpdate(after delay: Double) {}', [
             'package var onInvalidate: (() -> Void)?',
             '    package func beginTransaction() { onInvalidate?() }',
@@ -404,10 +405,11 @@ function stageRuntime(dest, includeApp = true) {
 function sdk() {
   const renderer = path.join(ui, 'Render/DisplayList');
   if (!read(path.join(renderer, 'StdoutRendererHost.swift')).includes('package var onInvalidate:') ||
-      !read(path.join(renderer, 'DisplayListStdoutRenderer.swift')).includes('package final class OHMetrics') ||
+      !read(path.join(renderer, 'StdoutRendererHost.swift')).includes('package var environment: EnvironmentValues') ||
+      !read(path.join(renderer, 'DisplayListStdoutRenderer.swift')).includes('package var swiftNodeFontScale:') ||
       ['StdoutRendererHost.swift','DisplayListStdoutRenderer.swift'].some(name =>
         fs.statSync(path.join(renderer, name)).mtimeMs > fs.statSync('OpenSwiftUICore.o').mtimeMs))
-    throw Error('Rebuild the ABI 3 renderer before exporting the page SDK');
+    throw Error('Rebuild the ABI 4 renderer before exporting the page SDK');
   const lock = require('../../toolchain/swift-ohos.json');
   const revision = read(path.join(__dirname, 'OpenSwiftUI.rev')).trim();
   const dest = path.join(root, '.ohswiftui-local', lock.version, 'page-sdk');
@@ -433,7 +435,7 @@ function sdk() {
     hashes[file] = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dest, file))).digest('hex');
   }
   write(path.join(dest, 'page.json'), JSON.stringify({
-    schema: 1, pageABI: 3, version: lock.version, target, revision, inc, uiFlags, objects, runtime, hashes
+    schema: 1, pageABI: 4, version: lock.version, target, revision, inc, uiFlags, objects, runtime, hashes
   }, null, 2));
   console.log('OpenSwiftUI SDK:', dest);
 }

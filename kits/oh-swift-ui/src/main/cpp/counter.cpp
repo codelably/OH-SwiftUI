@@ -9,6 +9,7 @@
 #include <cmath>
 #ifdef OH_SWIFT_PAGE
 #include "page_queue.h"
+#include <list>
 #endif
 
 #ifdef OH_OPEN_SWIFTUI
@@ -25,6 +26,34 @@ void oh_counter_read(void *, void *, void (*)(void *, const char *, const char *
 #endif
 
 namespace {
+#ifdef OH_SWIFT_PAGE
+struct NodeInput {
+    std::string json;
+    bool dark = false;
+    double scale = 1;
+    napi_value receiver = nullptr;
+
+    bool parse(napi_env env, napi_callback_info info, bool initial) {
+        size_t count = 8, bytes = 0;
+        napi_value args[8]{};
+        const int start = initial ? 4 : 1;
+        if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok ||
+            count != (initial ? 8 : 4) ||
+            napi_get_value_string_utf8(env, args[start], nullptr, 0, &bytes) != napi_ok ||
+            napi_get_value_bool(env, args[start+1], &dark) != napi_ok ||
+            napi_get_value_double(env, args[start+2], &scale) != napi_ok) return false;
+        json.resize(bytes);
+        if (initial) {
+            napi_valuetype type;
+            receiver = args[7];
+            if (napi_typeof(env, receiver, &type) != napi_ok || type != napi_function) return false;
+        }
+        return napi_get_value_string_utf8(env, args[start], json.data(), bytes+1, &bytes) == napi_ok &&
+               json.find('\0') == std::string::npos;
+    }
+};
+#endif
+
 class CounterHost {
     ArkUI_NativeNodeAPI_1 *api = static_cast<ArkUI_NativeNodeAPI_1 *>(
         OH_ArkUI_QueryModuleInterfaceByName(ARKUI_NATIVE_NODE, "ArkUI_NativeNodeAPI_1"));
@@ -34,6 +63,28 @@ class CounterHost {
     CounterSurface display;
 #ifdef OH_SWIFT_PAGE
     PageWake wake;
+    bool needsRender = false;
+    napi_env environment = nullptr;
+    napi_ref listener = nullptr;
+    std::list<std::string> pending;
+
+    // Invoke ArkTS only after leaving Swift. The callback may destroy the host.
+    void deliver() {
+        if (pending.empty()) return;
+        auto env = environment;
+        auto message = std::move(pending.front());
+        pending.pop_front();
+        if (!pending.empty()) wake.signal();
+        napi_handle_scope scope;
+        if (napi_open_handle_scope(env, &scope) != napi_ok) return;
+        napi_value fn, receiver, arg;
+        if (napi_get_reference_value(env, listener, &fn) == napi_ok &&
+            napi_get_undefined(env, &receiver) == napi_ok &&
+            napi_create_string_utf8(env, message.data(), message.size(), &arg) == napi_ok) {
+            napi_call_function(env, receiver, fn, 1, &arg, nullptr);
+        }
+        napi_close_handle_scope(env, scope);
+    }
 #endif
 
     bool text(ArkUI_NodeHandle node, ArkUI_NodeAttributeType key, const char *value)
@@ -88,6 +139,17 @@ class CounterHost {
                     OH_ArkUI_PointerEvent_GetX(touch) / s.width, OH_ArkUI_PointerEvent_GetY(touch) / s.height);
             }
         }
+#ifdef OH_SWIFT_PAGE
+        auto &display = self->display;
+        const auto pressed = oh_page_pressed(self->page, display.state.version);
+        if (pressed >= -1) {
+            if (pressed != display.state.pressedIndex) {
+                display.state.pressedIndex = pressed;
+                display.requestFrame();
+            }
+            return;
+        }
+#endif
         self->refresh();
     }
 
@@ -97,6 +159,8 @@ class CounterHost {
         Snapshot next{};
 #ifdef OH_SWIFT_PAGE
         auto start = CounterSurface::Clock::now();
+        // Bound speculative capacity if a large list is replaced by a small one.
+        next.fills.reserve(std::min<size_t>(display.state.fills.size(), 256));
         next.version = oh_page_read(page, &next, collectPaint, &display.layoutNS, &display.live);
         display.transferNS = std::chrono::duration_cast<std::chrono::nanoseconds>(
             CounterSurface::Clock::now() - start).count();
@@ -138,10 +202,21 @@ class CounterHost {
     }
 
 public:
-    bool mount(napi_env env, ArkUI_NodeContentHandle slot, bool reference, float density, const char *name)
+#ifdef OH_SWIFT_PAGE
+    bool update(const NodeInput &input) {
+        if (oh_page_update(page, input.json.c_str(), input.dark, input.scale) < 0) return false;
+        display.dark = input.dark;
+        return true;
+    }
+    std::string id() const { return std::to_string(display.mountID); }
+#endif
+
+    bool mount(napi_env env, napi_callback_info info, ArkUI_NodeContentHandle slot, bool reference, float density, const char *name)
     {
 #ifdef OH_OPEN_SWIFTUI
 #ifdef OH_SWIFT_PAGE
+        NodeInput initial;
+        if (!initial.parse(env, info, true)) return false;
         page = oh_swift_node_create(name);
         if (!page) return false;
         uv_loop_t *loop = nullptr;
@@ -149,14 +224,29 @@ public:
             !wake.bind(loop, this, [](uv_async_t *event) {
                 auto self = static_cast<CounterHost *>(event->data);
                 if (!self) return;
-                oh_page_flush(self->page);
-                self->refresh();
+                if (self->needsRender) {
+                    self->needsRender = false;
+                    self->display.resources.measureNS = 0;
+                    oh_page_flush(self->page);
+                    self->refresh();
+                }
+                self->deliver(); // Last: ArkTS may unmount this node.
             })) {
             OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHSwiftUI", "Cannot attach Swift main queue to ArkUI loop");
             return false;
         }
+        environment = env;
+        if (napi_create_reference(env, initial.receiver, 1, &listener) != napi_ok) return false;
+        oh_page_listen(page, this, [](void *context, const char *json) {
+            auto host = static_cast<CounterHost *>(context);
+            host->pending.emplace_back(json);
+            host->wake.signal();
+        });
+        // A fresh page already has these defaults. Later empty updates must still clear previous input.
+        if ((initial.json != "{}" || initial.dark || initial.scale != 1) && !update(initial)) return false;
         display.mountID = oh_page_observe(page, this, [](void *context) {
             auto host = static_cast<CounterHost *>(context);
+            host->needsRender = true;
             host->display.invalidated = CounterSurface::Clock::now();
             host->wake.signal();
         }, &display.resources, PageResources::measure);
@@ -170,6 +260,9 @@ public:
 #endif
         display.layout = [](void *owner, float w, float h) {
             auto self = static_cast<CounterHost *>(owner);
+#ifdef OH_SWIFT_PAGE
+            self->display.resources.measureNS = 0;
+#endif
             oh_counter_resize(self->page, w, h);
             self->refresh();
         };
@@ -217,6 +310,8 @@ public:
     ~CounterHost()
     {
 #ifdef OH_SWIFT_PAGE
+        pending.clear();
+        if (listener) napi_delete_reference(environment, listener);
         wake.close();
 #endif
         if (content) OH_ArkUI_NodeContent_SetUserData(content, nullptr);
@@ -291,15 +386,36 @@ napi_value MountCounter(napi_env env, napi_callback_info info)
     }
 #endif
     auto host = std::make_unique<CounterHost>();
-    if (OH_ArkUI_NodeContent_GetUserData(slot) || !host->mount(env, slot, reference, static_cast<float>(density), name.c_str())) {
+    if (OH_ArkUI_NodeContent_GetUserData(slot) || !host->mount(env, info, slot, reference, static_cast<float>(density), name.c_str())) {
         napi_throw_error(env, nullptr, "Cannot mount Swift content");
         return nullptr;
     }
+    napi_value result;
+#ifdef OH_SWIFT_PAGE
+    if (napi_create_string_utf8(env, host->id().c_str(), NAPI_AUTO_LENGTH, &result) != napi_ok) return nullptr;
+#else
+    napi_get_undefined(env, &result);
+#endif
     host.release(); // Owned by this NodeContent until UnmountCounter.
+    return result;
+}
+
+#ifdef OH_SWIFT_PAGE
+napi_value UpdateCounter(napi_env env, napi_callback_info info)
+{
+    auto slot = getSlot(env, info);
+    if (!slot) return nullptr;
+    auto host = static_cast<CounterHost *>(OH_ArkUI_NodeContent_GetUserData(slot));
+    NodeInput next;
+    if (!host || !next.parse(env, info, false) || !host->update(next)) {
+        napi_throw_type_error(env, "OH_SWIFT_INPUT", "Cannot update SwiftNode input");
+        return nullptr;
+    }
     napi_value result;
     napi_get_undefined(env, &result);
     return result;
 }
+#endif
 
 napi_value UnmountCounter(napi_env env, napi_callback_info info)
 {

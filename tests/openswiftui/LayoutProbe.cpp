@@ -1,117 +1,5 @@
-#include "counter_frame.h"
-#include "page_queue.h"
-#include "page_paint.h"
-#include <native_drawing/drawing_bitmap.h>
-#include <cassert>
-#include <cmath>
-#include <cstdio>
-#include <unistd.h>
+#include "LayoutMount.h"
 
-using Clock = std::chrono::steady_clock;
-static int callbacks;
-static void rect(const Fill &f, float x, float y, float w, float h, int scale) {
-    for (float d : {f.x - x, f.y - y, f.x + f.width - x - w, f.y + f.height - y - h})
-        assert(fabs(d) * scale <= 1);
-}
-static auto loop = uv_default_loop();
-static void drain() {
-    for (int i = 0; i < 6; ++i)
-        uv_run(loop, UV_RUN_NOWAIT);
-}
-static long long us(Clock::time_point start) {
-    return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
-}
-
-struct Mount {
-    Clock::time_point start = Clock::now();
-    void *page;
-    PageWake event;
-    PageResources resources;
-    Snapshot state;
-    uint64_t id = 0, layout = 0;
-    int live = 0, wakes = 0, deliveries = 0;
-    float width = 0, height = 0;
-    long long transfer = 0;
-
-    explicit Mount(const char *name) : page(oh_swift_node_create(name)) {
-        assert(page && event.bind(loop, this, [](uv_async_t *e) {
-            auto m = static_cast<Mount *>(e->data);
-            ++callbacks;
-            ++m->deliveries;
-            oh_page_flush(m->page);
-            m->read();
-        }));
-        id = oh_page_observe(page, this, [](void *ctx) {
-            auto m = static_cast<Mount *>(ctx);
-            ++m->wakes;
-            m->event.signal();
-        }, &resources, PageResources::measure);
-    }
-    ~Mount() { close(); }
-    void close() {
-        if (!page) return;
-        event.close();
-        oh_counter_destroy(page);
-        page = nullptr;
-        resources.clear();
-    }
-    void read() {
-        auto begin = Clock::now();
-        state = {};
-        state.version = oh_page_read(page, &state, collectPaint, &layout, &live);
-        transfer = us(begin);
-    }
-    void resize(float w, float h, bool log = true) {
-        width = w;
-        height = h;
-        oh_counter_resize(page, w, h);
-        read();
-        if (log)
-            dump();
-    }
-    void dump() {
-        printf("mount=%llu seq=%lld live=%d ", (unsigned long long)id, (long long)state.version, live);
-        for (auto &f : state.fills)
-            printf("%s#%u[%g,%g %gx%g] ", f.label.c_str(), f.identity, f.x, f.y, f.width, f.height);
-        puts("");
-    }
-    void tap(float x, float y) {
-        start = Clock::now();
-        for (int action : {1, 3})
-            oh_counter_touch(page, action, x / width, y / height);
-    }
-    void wait() {
-        auto before = deliveries;
-        for (int i = 0; i < 1000 && deliveries == before; i++) {
-            uv_run(loop, UV_RUN_NOWAIT);
-            if (deliveries == before)
-                usleep(1000);
-        }
-        assert(deliveries > before);
-    }
-    std::vector<uint32_t> draw(int scale, bool log = true, size_t expectedLines = 2) {
-        int w = width * scale, h = height * scale;
-        std::vector<uint32_t> pixels(w * h);
-        OH_Drawing_Image_Info info{w, h, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-        auto bitmap = OH_Drawing_BitmapCreateFromPixels(&info, pixels.data(), w * 4);
-        auto canvas = OH_Drawing_CanvasCreate();
-        OH_Drawing_CanvasBind(canvas, bitmap);
-        auto begin = Clock::now();
-        OH_Drawing_CanvasClear(canvas, 0xffffffff);
-        auto result = paintSnapshot(canvas, state, scale, resources);
-        if (state.fills.empty()) {
-            for (auto pixel : pixels)
-                assert(pixel == 0xffffffff);
-        } else
-            assert(result.second == expectedLines);
-        if (log)
-            printf("density=%d elapsedUs=%lld layoutNs=%llu transferUs=%lld drawUs=%lld lines=%zu\n", scale,
-                   us(start), (unsigned long long)layout, transfer, us(begin), result.second);
-        OH_Drawing_CanvasDestroy(canvas);
-        OH_Drawing_BitmapDestroy(bitmap);
-        return pixels;
-    }
-};
 static void graphics(int scale) {
     Mount shop("Shop"), pictures("PictureLab");
     shop.resources.density = pictures.resources.density = scale;
@@ -170,12 +58,100 @@ static void graphics(int scale) {
     shop.wait();
     drain();
     assert(shop.wakes == 1 && shop.state.fills.at(9).label == "加入购物车 1");
-    shop.draw(scale);
+    const auto updated = shop.draw(scale);
+    assert(!r.images.empty());
+    r.finishFrame(); // The next frame no longer uses the card image.
+    assert(r.images.empty());
+    assert(shop.draw(scale) == updated && r.imageCreates == 2);
     shop.close();
     assert(!r.fonts && r.images.empty() && r.paragraphs.empty());
     printf("PASS graphics density=%d creates/hits fonts=%u/%u paragraphs=%u/%u images=%u/%u released\n",
            scale, r.fontCreates, r.fontHits, r.paragraphCreates, r.paragraphHits, r.imageCreates, r.imageHits);
 }
+static void interop() {
+    Mount a("Profile"), b("Profile");
+    std::vector<std::string> events[2];
+    auto receive = [](void *ctx, const char *message) {
+        static_cast<std::vector<std::string> *>(ctx)->emplace_back(message);
+    };
+    oh_page_listen(a.page, &events[0], receive);
+    oh_page_listen(b.page, &events[1], receive);
+    assert(oh_page_update(a.page, R"({"user":"Ann","note":null,"score":1.5})", 0, 1) == 1);
+    assert(oh_page_update(b.page, R"({"user":"Ben"})", 0, 1) == 1);
+    a.resize(300, 190);
+    b.resize(300, 190);
+    auto find = [](Mount &m, std::string label) {
+        for (auto &f : m.state.fills) if (f.label == label) return f;
+        m.dump();
+        assert(false && "Missing profile control");
+        return Fill{};
+    };
+    auto tap = [&](Mount &m, std::string label) {
+        auto f = find(m, label);
+        m.tap(f.x + f.width/2, f.y + f.height/2);
+    };
+    find(a, "Ann 0 light");
+    find(b, "Ben 0 light");
+    assert(a.id != b.id && events[0].empty() && events[1].empty());
+    tap(a, "Edit 0");
+    a.wait();
+    find(a, "Ann 1 light");
+    auto before = a.deliveries;
+    auto size = find(a, "Later").size;
+    assert(oh_page_update(a.page, R"({"user":"Ignored"})", 0, 1) == 1);
+    auto locked = R"({"user":"Ana","locked":true})";
+    assert(oh_page_update(a.page, locked, 1, 1.5) == 1);
+    assert(oh_page_update(a.page, locked, 1, 1.5) == 0);
+    assert(oh_page_update(a.page, R"({"user":[]})", 0, 1) == -1);
+    assert(oh_page_update(a.page, "{}", 0, 0) == -1);
+    drain();
+    a.dump();
+    assert(a.deliveries == before+1);
+    auto label = find(a, "Ana 1 dark");
+    assert(label.size == 24 && label.ink == 0xFFFFFFFF && find(a, "Later").size == size);
+    assert(!find(a, "Edit 1").isButton && !find(a, "Submit").isButton);
+    tap(a, "Edit 1");
+    tap(a, "Submit");
+    drain();
+    assert(events[0].size() == 1 && events[0][0].find("change") != std::string::npos &&
+           events[0][0].find("Ann") != std::string::npos && events[0][0].find("Ana") != std::string::npos);
+    assert(oh_page_update(a.page, R"({"user":"Ana"})", 0, 1) == 1);
+    a.wait();
+    tap(a, "Edit 1");
+    a.wait();
+    find(a, "Ana 2 light");
+    tap(a, "Submit");
+    assert(events[0].size() == 2 && events[0][1].find("submit") != std::string::npos &&
+           events[0][1].find("\"count\":2") != std::string::npos &&
+           events[0][1].find("\"instanceId\":\"" + std::to_string(a.id) + "\"") != std::string::npos);
+    assert(b.deliveries == 0 && events[1].empty());
+    find(b, "Ben 0 light");
+    tap(b, "Submit");
+    assert(events[1].size() == 1 && events[1][0].find("Ben") != std::string::npos);
+    auto start = Clock::now();
+    for (int i = 0; i < 100; ++i) {
+        auto data = "{\"user\":\"Test" + std::to_string(i) + "\"}";
+        auto t = Clock::now();
+        assert(oh_page_update(a.page, data.c_str(), 0, 1) == 1);
+        auto update = us(t);
+        auto n = a.deliveries;
+        drain();
+        assert(a.deliveries == n+1 && events[0].size() == i+3);
+        printf("inputUs=%lld roundTripUs=%lld\n", update, us(t));
+    }
+    const auto duration = us(start);
+    tap(b, "Later");
+    drain();
+    assert(events[1].size() == 2 && events[1][1].find("later") != std::string::npos);
+    tap(a, "Later");
+    a.close();
+    drain();
+    assert(events[0].size() == 102 && events[1].size() == 2);
+    b.close();
+    drain();
+    printf("PASS interop 100 updates elapsedUs=%lld stale=0\n", duration);
+}
+
 int main(int argc, char **) {
     setbuf(stdout, nullptr);
     if (argc > 1) {
@@ -184,6 +160,7 @@ int main(int argc, char **) {
         return 0;
     }
     assert(oh_page_abi() == OH_PAGE_ABI);
+    interop();
     for (int scale : {1, 2}) {
         graphics(scale);
         Mount a("LayoutLab");
@@ -200,7 +177,14 @@ int main(int argc, char **) {
         for (int w : {240, 360}) {
             if (w != 240) {
                 oh_counter_touch(a.page, 1, 184.f / 240, 36.f / 196);
+                const auto oldVersion = a.state.version;
+                Snapshot pressed{};
+                oh_page_read(a.page, &pressed, collectPaint, &a.layout, &a.live);
+                assert(pressed.pressedIndex >= 0 && oh_page_pressed(a.page, oldVersion) == pressed.pressedIndex);
+                assert(oh_page_pressed(b.page, b.state.version) == -1);
                 a.resize(w, 196);
+                assert(oh_page_pressed(a.page, oldVersion) == -2);
+                assert(oh_page_pressed(a.page, a.state.version) == -1);
                 oh_counter_touch(a.page, 3, 304.f / 360, 36.f / 196);
                 a.tap(184, 36); // the previous center must miss
                 drain();

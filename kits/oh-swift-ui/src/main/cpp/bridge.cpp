@@ -18,7 +18,9 @@ napi_value Answer(napi_env env, napi_callback_info)
 napi_value Init(napi_env env, napi_value exports)
 {
     napi_property_descriptor methods[] = {
-#ifndef OH_SWIFT_PAGE
+#ifdef OH_SWIFT_PAGE
+        {"update", nullptr, UpdateCounter, nullptr, nullptr, nullptr, napi_default, nullptr},
+#else
         {"answer", nullptr, Answer, nullptr, nullptr, nullptr, napi_default, nullptr},
 #endif
         {"mount", nullptr, MountCounter, nullptr, nullptr, nullptr, napi_default, nullptr},

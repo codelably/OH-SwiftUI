@@ -17,6 +17,8 @@ struct CurrentGL {
     EGLSurface read = eglGetCurrentSurface(EGL_READ);
     void restore() const {
         if (context != EGL_NO_CONTEXT) {
+            if (eglGetCurrentContext() == context && eglGetCurrentSurface(EGL_DRAW) == draw &&
+                eglGetCurrentSurface(EGL_READ) == read) return;
             eglMakeCurrent(display, draw, read, context);
         } else if (eglGetCurrentContext() != EGL_NO_CONTEXT) {
             eglMakeCurrent(eglGetCurrentDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -102,8 +104,8 @@ void CounterSurface::resize(uint64_t w, uint64_t h)
 #endif
     gpu = OH_Drawing_GpuContextCreate();
     OH_Drawing_Image_Info info = {int(w), int(h), COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-    if (gpu && window) surface = OH_Drawing_SurfaceCreateOnScreen(gpu, info, window);
-    if (!surface) {
+    auto created = gpu && window ? OH_Drawing_SurfaceCreateOnScreen(gpu, info, window) : nullptr;
+    if (!created) {
         OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHCounter", "Drawing surface unavailable");
         return;
     }
@@ -117,6 +119,16 @@ void CounterSurface::resize(uint64_t w, uint64_t h)
 #ifdef OH_OPEN_SWIFTUI
     layout(owner, width / density, height / density);
 #endif
+    surface = created;
+#ifdef OH_SWIFT_PAGE
+    // The new EGL surface is already current. Finish the initial layout before
+    // exposing it to requestFrame(), then submit once without a second vsync.
+    if (first && visible) {
+        requested = Clock::now();
+        draw();
+        return;
+    }
+#endif
     requestFrame();
 }
 
@@ -124,6 +136,9 @@ void CounterSurface::requestFrame()
 {
     if (!surface || !visible || pending) return;
     pending = true;
+#ifdef OH_SWIFT_PAGE
+    requested = Clock::now();
+#endif
     int result = OH_ArkUI_XComponent_RegisterOnFrameCallback(node, [](ArkUI_NodeHandle target, uint64_t, uint64_t) {
         auto self = static_cast<CounterSurface *>(nodes()->getUserData(target));
         if (!self || !self->pending) return;
@@ -141,8 +156,11 @@ void CounterSurface::draw()
 {
     if (!surface || !visible) return;
 #ifdef OH_SWIFT_PAGE
+    const auto waitUs = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - requested).count();
     CurrentGL previous;
-    if (context != EGL_NO_CONTEXT && !eglMakeCurrent(display, drawable, drawable, context)) {
+    if (context != EGL_NO_CONTEXT &&
+        (previous.context != context || previous.draw != drawable || previous.read != drawable) &&
+        !eglMakeCurrent(display, drawable, drawable, context)) {
         OH_LOG_Print(LOG_APP, LOG_ERROR, 0, "OHSwiftUI", "Cannot activate SwiftNode surface");
         return;
     }
@@ -152,7 +170,7 @@ void CounterSurface::draw()
 #endif
     auto canvas = OH_Drawing_SurfaceGetCanvas(surface);
     if (!canvas) return;
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    OH_Drawing_CanvasClear(canvas, dark ? 0xFF16191C : 0xFFFFFFFF);
 #ifdef OH_OPEN_SWIFTUI
 #ifdef OH_SWIFT_PAGE
     const auto [button, maxLines] = paintSnapshot(canvas, state, density, resources);
@@ -173,6 +191,9 @@ void CounterSurface::draw()
     label(canvas, state.button, width, height * (state.top + state.bottom) / 2,
           height * 0.10f, 0xFFFFFFFF);
 #endif
+#ifdef OH_SWIFT_PAGE
+    const auto submitStart = Clock::now();
+#endif
     auto status = OH_Drawing_SurfaceFlush(surface);
 #ifdef OH_OPEN_SWIFTUI
     const auto drawUs = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -184,10 +205,11 @@ void CounterSurface::draw()
             std::chrono::duration_cast<std::chrono::microseconds>(end - t).count();
     };
     OH_LOG_Print(LOG_APP, LOG_INFO, 0, "OHSwiftUI",
-        "mount=%{public}llu seq=%{public}lld firstUs=%{public}lld updateUs=%{public}lld layoutNs=%{public}llu transferNs=%{public}llu drawUs=%{public}lld live=%{public}d commands=%{public}zu",
+        "mount=%{public}llu seq=%{public}lld firstUs=%{public}lld updateUs=%{public}lld layoutNs=%{public}llu transferNs=%{public}llu drawUs=%{public}lld live=%{public}d commands=%{public}zu measureNs=%{public}llu waitUs=%{public}lld submitUs=%{public}lld",
         static_cast<unsigned long long>(mountID), static_cast<long long>(state.version),
         first ? elapsed(started) : -1, elapsed(invalidated), static_cast<unsigned long long>(layoutNS),
-        static_cast<unsigned long long>(transferNS), static_cast<long long>(drawUs), live, state.fills.size());
+        static_cast<unsigned long long>(transferNS), static_cast<long long>(drawUs), live, state.fills.size(),
+        static_cast<unsigned long long>(resources.measureNS), static_cast<long long>(waitUs), elapsed(submitStart));
     first = false;
     invalidated = {};
 #endif

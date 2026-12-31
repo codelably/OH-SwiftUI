@@ -15,6 +15,27 @@ private final class Page {
     private(set) var pressed: Int?
     let metrics = OHMetrics()
     private let host: StdoutRendererHost<AnyView>
+#if OH_SWIFT_PAGE
+    let channel = SwiftNodeChannel()
+    private var pendingEnvironment = false
+
+    func update(_ json: UnsafePointer<CChar>, dark: Bool, scale: Double) -> Int32 {
+        guard scale.isFinite, scale > 0,
+              let input = try? JSONDecoder().decode(SwiftNodeData.self, from: Data(String(cString: json).utf8))
+        else { return -1 }
+        var env = host.environment
+        let scheme: ColorScheme = dark ? .dark : .light
+        guard env.swiftNode.input != input || env.colorScheme != scheme ||
+              env.swiftNodeFontScale != CGFloat(scale) else { return 0 }
+        env.swiftNode = SwiftNodeContext(instanceId: String(id), input: input, channel: channel)
+        env.swiftNodeFontScale = CGFloat(scale)
+        env.colorScheme = scheme
+        host.environment = env
+        pendingEnvironment = true
+        if version != 0 { invalidate() }
+        return 1
+    }
+#endif
     private var dirty = false
     private var rendering = false
     var wake: (() -> Void)?
@@ -25,6 +46,9 @@ private final class Page {
         Page.live += 1
         var environment = EnvironmentValues()
         environment.ohMetrics = metrics
+#if OH_SWIFT_PAGE
+        environment.swiftNode = SwiftNodeContext(instanceId: String(id), input: [:], channel: channel)
+#endif
         host = StdoutRendererHost(rootView: root, environment: environment, options: .init())
         host.onInvalidate = { [weak self] in self?.invalidate() }
         host.onFrame = { [weak self] fills, _ in
@@ -53,6 +77,12 @@ private final class Page {
                 host.updateSize()
                 host.updateContainerSize()
             }
+#if OH_SWIFT_PAGE
+            if pendingEnvironment {
+                pendingEnvironment = false
+                host.updateEnvironment()
+            }
+#endif
             host.renderOnce()
         }
         rendering = false
@@ -99,6 +129,10 @@ private final class Page {
         Page.live -= 1
         fills.removeAll()
         host.onFrame = nil
+#if OH_SWIFT_PAGE
+        channel.deliver = nil
+        host.viewGraph.removedState = [.unattached]
+#endif
         host.invalidate()
     }
 }
@@ -111,7 +145,21 @@ private func page(_ handle: UnsafeMutableRawPointer) -> Page {
 // ArkUI owns this handle on its UI thread.
 #if OH_SWIFT_PAGE
 @_cdecl("oh_page_abi")
-public func pageABI() -> UInt32 { 3 }
+public func pageABI() -> UInt32 { 4 }
+
+public typealias NodeEvent = @convention(c) (UnsafeMutableRawPointer, UnsafePointer<CChar>) -> Void
+
+@MainActor @_cdecl("oh_page_listen")
+public func listenPage(_ handle: UnsafeMutableRawPointer, _ context: UnsafeMutableRawPointer,
+                       _ callback: @escaping NodeEvent) {
+    page(handle).channel.deliver = { message in message.withCString { callback(context, $0) } }
+}
+
+@MainActor @_cdecl("oh_page_update")
+public func updatePage(_ handle: UnsafeMutableRawPointer, _ json: UnsafePointer<CChar>,
+                       _ dark: Int32, _ scale: Double) -> Int32 {
+    page(handle).update(json, dark: dark != 0, scale: scale)
+}
 
 public typealias Measure = @convention(c) (UnsafeMutableRawPointer, UnsafePointer<CChar>, Int32,
     Float, Int32, Int32, Float, UnsafeMutablePointer<Float>, UnsafeMutablePointer<Float>) -> Void
@@ -142,6 +190,14 @@ public typealias Paint = @convention(c) (UnsafeMutableRawPointer, UInt32, Int32,
     Float, Float, Float, Float, UInt32, UnsafePointer<CChar>, Int32,
     Int32, UInt32, Float, Int32, Float, Int32, UnsafePointer<Float>?) -> Void
 
+// A touch may change the highlight without producing a new display list.
+@MainActor @_cdecl("oh_page_pressed")
+public func pressedControl(_ handle: UnsafeMutableRawPointer, _ version: Int64) -> Int32 {
+    let current = page(handle)
+    guard current.version == version else { return -2 }
+    return Int32(current.pressed ?? -1)
+}
+
 // The sequence belongs to this mount, including frames with zero commands.
 @MainActor @_cdecl("oh_page_read")
 public func readPage(_ handle: UnsafeMutableRawPointer, _ context: UnsafeMutableRawPointer,
@@ -153,17 +209,28 @@ public func readPage(_ handle: UnsafeMutableRawPointer, _ context: UnsafeMutable
     for (index, fill) in current.fills.enumerated() {
         let r = fill.frame
         let control = fill.control
-        let masks = fill.clips.flatMap { clip in
-            [Float(clip.rect.minX), Float(clip.rect.minY), Float(clip.rect.width),
-             Float(clip.rect.height), Float(clip.radius)]
-        }
-        masks.withUnsafeBufferPointer { clips in
+        func send(_ clips: UnsafePointer<Float>?) {
             (control?.title ?? "").withCString { title in
                 emit(context, fill.identity, control?.action == nil ? 0 : 2,
                      current.pressed == index ? 1 : 0, Float(r.minX), Float(r.minY),
                      Float(r.width), Float(r.height), fill.argb, title, control?.lineLimit ?? 1,
                      control?.kind ?? 0, control?.ink ?? 0, control?.fontSize ?? 17,
-                     control?.bold == true ? 1 : 0, fill.opacity, Int32(fill.clips.count), clips.baseAddress)
+                     control?.bold == true ? 1 : 0, fill.opacity, Int32(fill.clips.count), clips)
+            }
+        }
+        if fill.clips.isEmpty {
+            send(nil)
+        } else {
+            withUnsafeTemporaryAllocation(of: Float.self, capacity: fill.clips.count * 5) { buffer in
+                for (i, clip) in fill.clips.enumerated() {
+                    let offset = i * 5
+                    buffer[offset] = Float(clip.rect.minX)
+                    buffer[offset + 1] = Float(clip.rect.minY)
+                    buffer[offset + 2] = Float(clip.rect.width)
+                    buffer[offset + 3] = Float(clip.rect.height)
+                    buffer[offset + 4] = Float(clip.radius)
+                }
+                send(buffer.baseAddress)
             }
         }
     }

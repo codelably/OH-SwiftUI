@@ -52,6 +52,7 @@ inline void collectPaint(void *context, uint32_t identity, int role, int pressed
 
 class CounterSurface {
 public:
+    bool dark = false;
     bool attach(ArkUI_NodeHandle node);
     void detach();
     void requestFrame();
@@ -64,7 +65,7 @@ public:
     Snapshot state;
 #ifdef OH_SWIFT_PAGE
     using Clock = std::chrono::steady_clock;
-    Clock::time_point started = Clock::now(), invalidated{};
+    Clock::time_point started = Clock::now(), invalidated{}, requested{};
     uint64_t mountID = 0, layoutNS = 0, transferNS = 0;
     int32_t live = 0;
     bool first = true;

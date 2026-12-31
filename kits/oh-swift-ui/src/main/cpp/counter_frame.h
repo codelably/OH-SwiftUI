@@ -1,11 +1,11 @@
 #pragma once
 #include <cstdint>
 
-// v3: all calls and callbacks run on the UI thread. Each mount owns its graph;
+// v4: all calls and callbacks run on the UI thread. Each mount owns its graph;
 // leaf IDs are scoped to that graph, sequence numbers to a single frame stream.
 // Rectangles are logical vp. Touch inputs are fractions of the surface size.
 // Copy UTF-8 labels before returning. Wake only schedules work, never re-enters Swift.
-constexpr uint32_t OH_PAGE_ABI = 3;
+constexpr uint32_t OH_PAGE_ABI = 4;
 using Measure = void (*)(void *, const char *, int32_t kind, float size, int32_t bold, int32_t lines,
                          float width, float *measuredWidth, float *measuredHeight);
 // Each borrowed clip is five floats: x, y, width, height, corner radius in vp.
@@ -24,7 +24,12 @@ extern "C" {
 uint32_t oh_page_abi();
 const uint8_t *oh_page_asset(const char *, uint32_t *);
 uint64_t oh_page_observe(void *, void *, void (*)(void *), void *, Measure);
+using NodeEvent = void (*)(void *, const char *);
+void oh_page_listen(void *, void *, NodeEvent);
+int32_t oh_page_update(void *, const char *, int32_t dark, double scale);
 void oh_page_flush(void *);
+// Optional v4 shortcut. -2 means absent or stale, -1 means no pressed control.
+int32_t oh_page_pressed(void *, int64_t version);
 int64_t oh_page_read(void *, void *, Paint, uint64_t *layoutNS, int32_t *live);
 void *oh_swift_node_create(const char *name);
 #endif

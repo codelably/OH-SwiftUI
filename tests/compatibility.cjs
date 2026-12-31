@@ -46,6 +46,9 @@ const cases = [
 
 // Keep the original denominator stable across releases.
 const extensions = [
+  ['SwiftNodeContext', 'Button("Submit") { node.send("submit", node.input) }', '@Environment(\\.swiftNode) private var node'],
+  ['SwiftNodeScale', 'Text("Size").environment(\\.swiftNodeFontScale, 1.5)'],
+  ['OnChange', 'Text("Count").onChange(of: count) { _, _ in }', '@State private var count = 0'],
   ['Color', 'Color.red'],
   ['ImageFit', 'Image("tea").resizable().scaledToFit()'],
   ['ImageFill', 'Image("tea").resizable().scaledToFill()'],
@@ -76,7 +79,7 @@ for (const [name, expression, property = ''] of [...cases, ...extensions]) {
   fs.writeFileSync(source, 'import OpenSwiftUICore\nstruct Probe: View {\n  ' + property +
     '\n  var body: some View {\n    ' + expression + '\n  }\n}\n');
   if (fs.existsSync(object)) fs.unlinkSync(object);
-  const run = spawnSync(frontend, [...args, '-c', '-Onone', controls, source, '-o', object],
+  const run = spawnSync(frontend, [...args, '-c', '-Onone', controls, path.join(root, 'runtime/openswiftui/SwiftNode.swift'), source, '-o', object],
     {windowsHide:true, encoding:'utf8', timeout:60000, maxBuffer:4194304});
   if (run.error) throw run.error;
   fs.writeFileSync(source + '.log', run.stderr);

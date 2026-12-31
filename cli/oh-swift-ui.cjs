@@ -182,7 +182,8 @@ function compile(env, work, variant) {
   if (env.page) {
     sources.push(require('./page.cjs').registry(swiftDir, sources, work));
     sources.unshift(path.join(env.page.dir, 'OHGlue.swift'),
-      path.join(__dirname, 'framework/Controls.swift'), path.join(__dirname, 'framework/PageHost.swift'));
+      path.join(__dirname, 'framework/Controls.swift'), path.join(__dirname, 'framework/SwiftNode.swift'),
+      path.join(__dirname, 'framework/PageHost.swift'));
   }
   const manifest = path.join(work, 'manifest.json');
   const images = env.page ? require('./page.cjs').imageFiles(swiftDir) : [];

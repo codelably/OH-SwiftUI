@@ -11,12 +11,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $lock = Get-Content "$root/toolchain/swift-ohos.json" -Raw | ConvertFrom-Json
 if (!$PageSDK) { $PageSDK = "$root/.ohswiftui-local/$($lock.version)/page-sdk" }
-if (!$Previous) { $Previous = "$root/dist/codelably-oh-swift-ui-cli-0.2.0-preview.1.tgz" }
+if (!$Previous) { $Previous = "$root/dist/codelably-oh-swift-ui-cli-0.2.0-preview.2.tgz" }
 if (!(Test-Path "$PageSDK/page.json")) { throw 'Provide -PageSDK or run node toolchain/openswiftui/core.cjs sdk' }
 $previousHash = (Get-FileHash -LiteralPath $Previous).Hash
 $dev = $previousHash -eq 'C4D59D2059E8E681425031CD31C9D0DC8E7C1FD0661B2353678553C6054BDFE6'
-if (!$dev -and $previousHash -ne 'FAB447EA9A78DF0A8A9C91E268A883F490A788ABA69EB829914EDB653EC760CF') {
-    throw 'Expected the published 0.2.0-preview.1 or archived dev.1 package'
+if (!$dev -and $previousHash -ne 'E5ED46822C0B29655BB06F486AF131CE861FDCACB3E8CD650D2B552222E2706F') {
+    throw 'Expected the published 0.2.0-preview.2 or archived dev.1 package'
 }
 $Previous = (Resolve-Path $Previous).Path
 $PageSDK = (Resolve-Path $PageSDK).Path
@@ -107,7 +107,7 @@ try {
     $oldHar = "$legacy/entry/oh-swift-ui/oh-swift-ui.har"
     & $bin upgrade "$legacy/entry" | Out-Null
     if ($LASTEXITCODE) { throw 'Upgrade preview failed' }
-    if (!$dev -and (Get-FileHash $oldHar).Hash -ne (Get-FileHash "$work/previous/package/dist/oh-swift-ui-0.2.0-preview.1.har").Hash) {
+    if (!$dev -and (Get-FileHash $oldHar).Hash -ne (Get-FileHash "$work/previous/package/dist/oh-swift-ui-0.2.0-preview.2.har").Hash) {
         throw 'Upgrade preview changed HAR'
     }
     & $bin upgrade "$legacy/entry" --apply | Out-Null

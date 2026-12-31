@@ -2,6 +2,7 @@
 #include "counter_frame.h"
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <list>
 #include <memory>
 #include <string>
@@ -20,6 +21,7 @@ struct PageImage {
     OH_PixelmapNative *native = nullptr;
     OH_Drawing_PixelMap *pixels = nullptr;
     uint32_t width = 0, height = 0;
+    bool used = true;
 
     explicit PageImage(const char *key) : name(key) {
         uint32_t length = 0;
@@ -60,6 +62,7 @@ struct PageParagraph {
 };
 
 struct PageResources {
+    uint64_t measureNS = 0;
     float density = 1;
     OH_Drawing_FontCollection *fonts = nullptr;
     std::list<PageParagraph> paragraphs;
@@ -79,6 +82,7 @@ struct PageResources {
     PageImage &image(const char *name) {
         for (auto i = images.begin(); i != images.end(); ++i) {
             if (i->name != name) continue;
+            i->used = true;
             ++imageHits;
             images.splice(images.begin(), images, i);
             return images.front();
@@ -97,6 +101,8 @@ struct PageResources {
     // Keep paragraphs used by the latest measurement or paint pass. A dynamic
     // counter should not retain every previous title until the LRU fills up.
     void finishFrame() {
+        images.remove_if([](const PageImage &image) { return !image.used; });
+        for (auto &image : images) image.used = false;
         for (auto i = paragraphs.begin(); i != paragraphs.end();) {
             if (!i->used) {
                 i = paragraphs.erase(i);
@@ -151,6 +157,7 @@ struct PageResources {
     static void measure(void *ctx, const char *title, int kind, float size, int bold, int lines,
                         float width, float *w, float *h) {
         auto &r = *static_cast<PageResources *>(ctx);
+        auto start = std::chrono::steady_clock::now();
         const float d = r.density;
         if (kind >= OriginalImage && kind <= FillImage) {
             auto &asset = r.image(title);
@@ -163,5 +170,7 @@ struct PageResources {
             *w = std::ceil(OH_Drawing_TypographyGetMaxIntrinsicWidth(p)) / d;
             *h = std::ceil(OH_Drawing_TypographyGetHeight(p)) / d;
         }
+        r.measureNS += std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start).count();
     }
 };
