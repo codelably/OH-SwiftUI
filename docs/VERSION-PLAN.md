@@ -867,6 +867,14 @@ SwiftNode 首批增加 11000 kB，高于两个对照的 2321 和 1624 kB。首�
 - **最终附件**　完整 CLI 126,691,592 字节，独立 HAR 463,849 字节。与上一公开版相比，CLI 减少 5,936 字节，HAR 增加 4,137 字节。用完整归档在隔离目录安装，执行 `setup`、`init`、`doctor`，核对工程内的 HAR 与独立附件相同。用文档中的双卡片示例构建 ARM64 Release HAP，检查通过。文档站通过 200 个页面及 677 个部署文件检查。
 - **本机回归**　上版升级、两个模板、增量构建、诊断与修复通过。QuickStart 与 NativeHost 均通过 Release 构建与 HAP 检查。固定兼容样例通过 23/34，补充探针通过 10/10。
 
+#### 发布后验证
+
+- [GitHub 预发布标签](https://github.com/codelably/OH-SwiftUI/releases/tag/v0.2.0-preview.3)指向 [b41c169](https://github.com/codelably/OH-SwiftUI/commit/b41c169d33a238aeaf63b025689af27038f6a65d)。在线安装命令选中了本版 CLI。三个附件从发布页重新下载，SHA-256 与本地发布文件逐一相同。
+- 在空目录离线安装下载的 CLI，执行 `setup`、`init` 和 `doctor`，比对工程内 HAR 和独立附件。直接使用双卡片教程的三个代码块，成功生成 79,940,082 字节的 ARM64 Release 未签名 HAP，原生库检查通过。QuickStart 的 Release 未签名 HAP 为 79,909,200 字节。
+- 用下载的 CLI 和 SDK 创建隔离工程，配合标签源码中的离屏探针，在 ARM64 OpenHarmony 设备完成 10 轮双密度回归。每轮完成 100 次通信更新、同名实例隔离和 50 次卸载，过期回调均为零。ABI 4 拒载 ABI 3 测试库，设备临时目录已清理。
+- [文档提交 a2bc9a2](https://github.com/codelably/hcompass-docs/commit/a2bc9a24e67b2ead7c3af286ebf6929bff8ca314)已上线。专区 10 页及 Kits 入口均返回 HTTP 200。安装链接指向本版，章节标签仅保留最近两版，6 张运行图和示例茶图的 SHA-256 均与本地一致。
+- [本版远程集成任务](https://github.com/codelably/OH-SwiftUI/actions/runs/52903939137)发布时排队等待自托管 Windows 执行机，未计为通过。
+
 <a id="record"></a>
 
 ## 验收记录模板
